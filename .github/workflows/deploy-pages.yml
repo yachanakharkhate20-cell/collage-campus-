@@ -6,7 +6,6 @@ on:
       - main
     paths:
       - "srit-campus-navigator/standalone-preview/**"
-      - "srit-campus-navigator/.github/workflows/deploy-pages.yml"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
