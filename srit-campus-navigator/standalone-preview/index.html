@@ -49,6 +49,10 @@
     @keyframes userPulse { 0% { transform: scale(0.9); opacity: 0.65; } 70% { transform: scale(2.1); opacity: 0; } 100% { transform: scale(2.1); opacity: 0; } }
     .user-pulse-ring { transform-box: fill-box; transform-origin: center; animation: userPulse 1.8s cubic-bezier(0.2, 0.8, 0.4, 1) infinite; }
     .route-animated { stroke-dasharray: 14 14; animation: routeDash 0.85s linear infinite; }
+    @keyframes liveLocationPulse { from { transform: scale(0.7); opacity: 0.75; } to { transform: scale(2.4); opacity: 0; } }
+    .live-location-marker { position: relative; width: 28px; height: 28px; display: grid; place-items: center; }
+    .live-location-pulse { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: rgba(20, 99, 255, 0.3); animation: liveLocationPulse 1.6s ease-out infinite; }
+    .live-location-dot { position: relative; width: 16px; height: 16px; border: 3px solid #ffffff; border-radius: 50%; background: #1463ff; box-shadow: 0 2px 7px rgba(15, 23, 42, 0.4); }
     .room-hitbox { fill: transparent; stroke: rgba(15, 23, 42, 0.34); stroke-width: 2; cursor: pointer; transition: fill 0.15s ease, stroke 0.15s ease; }
     .room-hitbox:hover { fill: rgba(20, 99, 255, 0.14); stroke: #1463ff; stroke-width: 5; }
     .room-hitbox.is-start { fill: rgba(16, 185, 129, 0.22); stroke: #059669; stroke-width: 5; }
@@ -62,10 +66,708 @@
     .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
     .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
     .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    #indoor-sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      flex: 0 0 auto;
+    }
+    .indoor-sidebar-link {
+      width: 100%;
+      min-width: 0;
+      min-height: 42px;
+      padding: 0.55rem 0.7rem;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      border: 0;
+      border-radius: 0.75rem;
+      background: transparent;
+      color: #64748b;
+      text-align: left;
+      font-size: 0.75rem;
+      font-weight: 600;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .indoor-sidebar-link:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .indoor-sidebar-link.is-active {
+      background: #eff6ff;
+      color: #1463ff;
+      font-weight: 700;
+    }
+    .indoor-sidebar-link svg { flex: 0 0 auto; }
+    #indoor-sidebar-panels {
+      display: flex;
+      flex: 1 1 0%;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+    body:has(#view-indoor:not(.hidden)) #nav-details-section h3,
+    body:has(#view-indoor:not(.hidden)) #detail-status-badge,
+    body:has(#view-indoor:not(.hidden)) #detail-meta,
+    body:has(#view-indoor:not(.hidden)) #detail-desc {
+      display: none;
+    }
+    body:has(#view-indoor:not(.hidden)) #nav-details-section > div:first-child > div:first-child {
+      display: none;
+    }
+    body:has(#view-indoor:not(.hidden)) #nav-details-section > div:last-child {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem;
+    }
     #outdoor-map-wrap { position: relative; isolation: isolate; z-index: 1; overflow: hidden; width: 100%; height: 420px; }
     @media (min-width: 640px) { #outdoor-map-wrap { height: 480px; } }
     @media (min-width: 1024px) { #outdoor-map-wrap { height: 540px; } }
     #outdoor-map { width: 100%; height: 100%; z-index: 1; background: #e2e8f0; }
+    body:has(#view-outdoor:not(.hidden)) {
+      height: 100dvh;
+      min-height: 0;
+      overflow: hidden;
+    }
+    body:has(#view-outdoor:not(.hidden)) main {
+      display: flex;
+      flex: 1 1 0%;
+      width: 100%;
+      max-width: none;
+      min-height: 0;
+      padding: 0;
+    }
+    body:has(#view-outdoor:not(.hidden)) #nav-map-section {
+      flex: 1 1 auto;
+      width: 100%;
+      min-width: 0;
+      min-height: 0;
+      gap: 0;
+    }
+    body:has(#view-outdoor:not(.hidden)) footer { display: none; }
+    #view-outdoor:not(.hidden) {
+      position: relative;
+      display: block;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    body:has(#view-outdoor:not(.hidden)) #outdoor-map-wrap {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: auto !important;
+      border-radius: 0;
+    }
+    #outdoor-search-panel {
+      width: min(390px, calc(100% - 1.5rem));
+      max-width: calc(100% - 1.5rem);
+    }
+    #outdoor-route-details > summary::-webkit-details-marker { display: none; }
+    #outdoor-route-details > summary::marker { content: ''; }
+    #outdoor-route-details[open] {
+      max-height: min(60dvh, 34rem);
+      overflow-y: auto;
+    }
+    .outdoor-map-menu { position: relative; }
+    .outdoor-map-menu-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      min-height: 42px;
+      padding: 0.6rem 0.8rem;
+      color: #334155;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(226, 232, 240, 0.95);
+      border-radius: 0.9rem;
+      box-shadow: 0 8px 20px -8px rgba(15, 23, 42, 0.22);
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+      list-style: none;
+      white-space: nowrap;
+    }
+    .outdoor-map-menu-trigger::-webkit-details-marker { display: none; }
+    .outdoor-map-menu-panel {
+      position: absolute;
+      right: 0;
+      bottom: calc(100% + 0.5rem);
+      min-width: 11rem;
+      padding: 0.5rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 1rem;
+      background: rgba(255, 255, 255, 0.97);
+      box-shadow: 0 12px 28px -10px rgba(15, 23, 42, 0.28);
+      backdrop-filter: blur(10px);
+    }
+    #view-outdoor #outdoor-gps-status { display: none; }
+    #view-outdoor:has(#outdoor-route-details[open]) #outdoor-gps-status:not(.hidden) { display: block; }
+    #outdoor-gps-bar {
+      top: 0.75rem;
+      right: 0.75rem;
+      bottom: auto;
+    }
+    #outdoor-gps-bar .outdoor-map-menu-panel {
+      top: calc(100% + 0.5rem);
+      bottom: auto;
+    }
+    @media (min-width: 768px) and (max-width: 1023px) {
+      #outdoor-search-panel {
+        width: min(370px, calc(100% - 1.5rem));
+      }
+      #outdoor-gps-bar {
+        top: 0.625rem;
+        right: 0.625rem;
+      }
+      .outdoor-map-menu-trigger {
+        min-height: 40px;
+        padding: 0.55rem 0.7rem;
+      }
+    }
+    @media (max-width: 767px) {
+      body:has(#view-outdoor:not(.hidden)) #outdoor-map-wrap { height: auto !important; }
+      #outdoor-search-panel {
+        top: 0.5rem;
+        left: 0.5rem;
+        width: calc(100% - 1rem);
+        max-width: none;
+        padding: 0.55rem;
+        border-radius: 1.25rem;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
+      #outdoor-search-panel > div > :not([hidden]) ~ :not([hidden]) {
+        margin-top: 0.375rem;
+      }
+      #outdoor-search-panel label { margin-bottom: 0.125rem !important; }
+      #outdoor-search-panel input,
+      #outdoor-search-panel button { padding-top: 0.45rem; padding-bottom: 0.45rem; }
+      #outdoor-route-details {
+        position: fixed;
+        left: 0.5rem;
+        right: 0.5rem;
+        bottom: calc(4.25rem + env(safe-area-inset-bottom));
+        z-index: 1250;
+        margin: 0;
+      }
+      #outdoor-route-details[open] {
+        max-height: min(25dvh, 15rem);
+        overflow-y: auto;
+        padding: 0.5rem;
+        border: 1px solid rgba(226, 232, 240, 0.95);
+        border-radius: 1.25rem;
+        background: rgba(255, 255, 255, 0.97);
+        box-shadow: 0 12px 28px -10px rgba(15, 23, 42, 0.28);
+        backdrop-filter: blur(10px);
+      }
+      #view-outdoor:has(#outdoor-route-details[open]) #outdoor-gps-bar {
+        display: none;
+      }
+      #outdoor-gps-bar {
+        right: 0.5rem;
+        top: auto;
+        bottom: max(5.5rem, calc(env(safe-area-inset-bottom) + 4.5rem));
+      }
+      #outdoor-gps-bar .outdoor-map-menu-panel {
+        top: auto;
+        bottom: calc(100% + 0.5rem);
+      }
+      #outdoor-gps-status {
+        position: fixed;
+        left: 0.5rem;
+        right: 0.5rem;
+        bottom: calc(4.25rem + env(safe-area-inset-bottom) + min(25dvh, 15rem) + 0.25rem);
+        z-index: 1260;
+        max-width: none;
+      }
+    }
+    @media (min-width: 1024px) {
+      body:has(#view-indoor:not(.hidden)) {
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+      }
+      body:has(#view-indoor:not(.hidden)) > main {
+        flex: 1 1 0%;
+        min-height: 0;
+        max-width: none;
+        padding: 0.75rem;
+        overflow: hidden;
+        grid-template-rows: minmax(0, 1.05fr) minmax(160px, 0.45fr) minmax(0, 1fr);
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-map-section {
+        grid-column: span 7 / span 7;
+        grid-row: 1 / span 3;
+        min-height: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-controls-left {
+        grid-column: span 5 / span 5;
+        grid-row: 1;
+        min-height: 0;
+        max-height: none;
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-details-section {
+        grid-column: span 5 / span 5;
+        grid-row: 2;
+        flex-direction: column;
+        align-items: stretch;
+        min-height: 0;
+        overflow: auto;
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-details-section > div:last-child {
+        justify-content: flex-end;
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-controls-right {
+        grid-column: span 5 / span 5;
+        grid-row: 3;
+        min-height: 0;
+        overflow: hidden;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-controls-right > * {
+        min-width: 0;
+        min-height: 0;
+        overflow: auto;
+      }
+      body:has(#view-indoor:not(.hidden)) #view-indoor {
+        flex: 1 1 0%;
+        min-height: 0;
+      }
+      body:has(#view-indoor:not(.hidden)) #svg-stage {
+        flex: 1 1 0%;
+        min-height: 0;
+        aspect-ratio: auto !important;
+      }
+    }
+    @media (min-width: 768px) and (max-width: 1023px) {
+      body:has(#view-indoor:not(.hidden)) > main {
+        grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr);
+        grid-template-rows: auto auto auto;
+        align-items: start;
+        gap: 0.75rem;
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-map-section {
+        grid-column: 1;
+        grid-row: 1 / span 3;
+        min-height: 0;
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-controls-left {
+        grid-column: 2;
+        grid-row: 1;
+        max-height: min(65vh, 680px);
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-details-section {
+        grid-column: 2;
+        grid-row: 2;
+        flex-direction: column;
+        align-items: stretch;
+        min-height: 0;
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-details-section > div:last-child {
+        justify-content: flex-end;
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-controls-right {
+        grid-column: 2;
+        grid-row: 3;
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    @media (max-width: 767px) {
+      body:has(#view-indoor:not(.hidden)) > main {
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+        gap: 0.75rem;
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-map-section,
+      body:has(#view-indoor:not(.hidden)) #nav-controls-left,
+      body:has(#view-indoor:not(.hidden)) #nav-details-section,
+      body:has(#view-indoor:not(.hidden)) #nav-controls-right {
+        grid-column: 1;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-controls-left {
+        max-height: min(65vh, 520px);
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-controls-right {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      body:has(#view-indoor:not(.hidden)) #view-indoor {
+        min-width: 0;
+      }
+      body:has(#view-indoor:not(.hidden)) #view-indoor button,
+      body:has(#view-indoor:not(.hidden)) #nav-controls-left button,
+      body:has(#view-indoor:not(.hidden)) #nav-details-section button,
+      body:has(#view-indoor:not(.hidden)) #nav-controls-right button {
+        min-height: 36px;
+      }
+    }
+    @media (min-width: 1280px) {
+      body:has(#view-indoor:not(.hidden)) #nav-controls-right {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (min-width: 768px) {
+      body:has(#view-indoor:not(.hidden)) {
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+      }
+      body:has(#view-indoor:not(.hidden)) > main {
+        flex: 1 1 0%;
+        min-height: 0;
+        max-width: none;
+        padding: 0.75rem;
+        overflow: hidden;
+        grid-template-columns: minmax(320px, 350px) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        align-items: stretch;
+        gap: 0.75rem;
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-map-section {
+        grid-column: 2;
+        grid-row: 1;
+        min-height: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+      body:has(#view-indoor:not(.hidden)) #indoor-navigation-panel {
+        grid-column: 1;
+        grid-row: 1;
+        min-width: 0;
+        min-height: 0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 1.5rem;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+      }
+      body:has(#view-indoor:not(.hidden)) #indoor-navigation-panel > summary {
+        display: none;
+      }
+      body:has(#view-indoor:not(.hidden)) #indoor-navigation-content {
+        display: flex;
+        flex-direction: row;
+        flex: 1 1 0%;
+        min-height: 0;
+        gap: 0.6rem;
+        padding: 0.65rem;
+      }
+      body:has(#view-indoor:not(.hidden)) #indoor-sidebar-nav {
+        width: 122px;
+        padding-right: 0.5rem;
+        border-right: 1px solid #e2e8f0;
+      }
+      body:has(#view-indoor:not(.hidden)) .indoor-sidebar-link {
+        padding-left: 0.55rem;
+        padding-right: 0.45rem;
+        font-size: 0.68rem;
+      }
+      body:has(#view-indoor:not(.hidden)) #indoor-sidebar-nav {
+        padding-bottom: 0;
+      }
+      body:has(#view-indoor:not(.hidden)) #indoor-sidebar-panels {
+        flex: 1 1 0%;
+        min-width: 0;
+        overflow: hidden;
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-controls-left {
+        flex: 1 1 0%;
+        min-height: 0;
+        max-height: none;
+        height: auto;
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-controls-left > div:first-child {
+        display: none;
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-controls-left > div:nth-child(2) {
+        flex: 1 1 0%;
+        min-height: 0;
+        padding: 0.75rem;
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-details-section {
+        flex: 0 0 auto;
+        min-height: 0;
+        padding: 0.85rem;
+        flex-direction: column;
+        align-items: stretch;
+        overflow: auto;
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-controls-right {
+        flex: 0 0 auto;
+        max-height: min(30vh, 240px);
+        min-height: 0;
+        overflow: auto;
+        grid-template-columns: minmax(0, 1fr);
+        align-content: start;
+        gap: 0.5rem;
+      }
+      body:has(#view-indoor:not(.hidden)) #view-indoor {
+        position: relative;
+        flex: 1 1 0%;
+        min-height: 0;
+        border: 1px solid #d8e4ed;
+        border-radius: 1rem;
+        background: #fff;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+      }
+      body:has(#view-indoor:not(.hidden)) #view-indoor > div:first-child {
+        padding: 0.7rem 1rem;
+        background: #fff !important;
+        color: #0f172a;
+        border-bottom: 1px solid #e2e8f0;
+      }
+      body:has(#view-indoor:not(.hidden)) #view-indoor > div:first-child > div:first-child > div:first-child {
+        background: #eff6ff;
+        border-color: #dbeafe;
+      }
+      body:has(#view-indoor:not(.hidden)) #banner-turn-secondary,
+      body:has(#view-indoor:not(.hidden)) #banner-time {
+        color: #64748b !important;
+      }
+      body:has(#view-indoor:not(.hidden)) #banner-dist {
+        color: #1463ff;
+      }
+      body:has(#view-indoor:not(.hidden)) #indoor-map-toolbar {
+        min-height: 48px;
+        padding: 0.45rem 0.65rem;
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+      }
+      body:has(#view-indoor:not(.hidden)) #indoor-zoom-controls {
+        position: absolute;
+        z-index: 8;
+        top: 8.5rem;
+        left: 0.75rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+        padding: 0.25rem;
+        background: #fff;
+        border: 1px solid #dbe3ee;
+        border-radius: 0.75rem;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+      }
+      body:has(#view-indoor:not(.hidden)) #indoor-zoom-controls button {
+        min-width: 34px;
+        min-height: 34px;
+        padding: 0.25rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff;
+        border-radius: 0.5rem;
+      }
+      body:has(#view-indoor:not(.hidden)) #indoor-zoom-controls span {
+        display: none;
+      }
+      body:has(#view-indoor:not(.hidden)) #svg-stage {
+        flex: 1 1 0%;
+        min-height: 0;
+        aspect-ratio: auto !important;
+        background: #f3f8fc;
+        border-color: #dbe6ef;
+      }
+      body:has(#view-indoor:not(.hidden)) #view-indoor > div:nth-last-child(2) {
+        background: #f8fafc;
+        border-color: #e2e8f0;
+      }
+      body:has(#view-indoor:not(.hidden)) #view-indoor > div:last-child {
+        padding-top: 0.6rem;
+        padding-bottom: 0.6rem;
+      }
+      .indoor-disclosure {
+        min-width: 0;
+        border: 1px solid #e2e8f0;
+        border-radius: 1rem;
+        background: #fff;
+        overflow: hidden;
+      }
+      .indoor-disclosure-summary {
+        min-height: 44px;
+        padding: 0.7rem 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        color: #0f172a;
+        font-size: 0.75rem;
+        font-weight: 700;
+        cursor: pointer;
+        list-style: none;
+      }
+      .indoor-disclosure-summary::-webkit-details-marker,
+      #indoor-navigation-panel > summary::-webkit-details-marker {
+        display: none;
+      }
+      .indoor-disclosure-summary::marker,
+      #indoor-navigation-panel > summary::marker {
+        content: "";
+      }
+      .indoor-disclosure-summary .indoor-disclosure-chevron,
+      #indoor-navigation-panel > summary .indoor-panel-chevron {
+        margin-left: auto;
+        transition: transform 0.15s ease;
+      }
+      .indoor-disclosure[open] > .indoor-disclosure-summary .indoor-disclosure-chevron,
+      #indoor-navigation-panel[open] > summary .indoor-panel-chevron {
+        transform: rotate(180deg);
+      }
+      #steps-card {
+        padding: 0.85rem;
+        border: 0;
+        border-top: 1px solid #f1f5f9;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      #steps-card > div:last-child {
+        max-height: 18rem;
+        overflow: auto;
+      }
+      #qr-checkpoint-card {
+        padding: 0.85rem;
+        border: 0;
+        border-top: 1px solid #f1f5f9;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+    @media (max-width: 767px) {
+      body:has(#view-indoor:not(.hidden)) {
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+      }
+      body:has(#view-indoor:not(.hidden)) #top-mode-switcher {
+        display: none;
+      }
+      body:has(#view-indoor:not(.hidden)) > main {
+        flex: 1 1 0%;
+        min-height: 0;
+        max-width: none;
+        padding: 0.5rem !important;
+        padding-bottom: 0.5rem !important;
+        overflow: hidden;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        gap: 0;
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-map-section {
+        grid-column: 1;
+        grid-row: 1;
+        min-height: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+      body:has(#view-indoor:not(.hidden)) #view-indoor {
+        min-width: 0;
+        min-height: 0;
+        border-radius: 1rem;
+        border-width: 1px;
+      }
+      body:has(#view-indoor:not(.hidden)) #svg-stage {
+        flex: 1 1 0%;
+        min-height: 0;
+        aspect-ratio: auto !important;
+      }
+      body:has(#view-indoor:not(.hidden)) #view-indoor > div:last-child {
+        display: none;
+      }
+      body:has(#view-indoor:not(.hidden)) #indoor-navigation-panel {
+        position: fixed;
+        z-index: 45;
+        left: 0.5rem;
+        right: 0.5rem;
+        bottom: calc(70px + env(safe-area-inset-bottom) + 0.5rem);
+        max-height: min(56dvh, 500px);
+        overflow: hidden;
+        border: 1px solid #dbe3ee;
+        border-radius: 1rem;
+        background: #fff;
+        box-shadow: 0 16px 40px rgba(15, 23, 42, 0.2);
+      }
+      body:has(#view-indoor:not(.hidden)) #indoor-navigation-panel > summary {
+        min-height: 54px;
+        padding: 0.65rem 0.9rem;
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        color: #0f172a;
+        font-size: 0.8rem;
+        font-weight: 700;
+        cursor: pointer;
+        list-style: none;
+      }
+      body:has(#view-indoor:not(.hidden)) #indoor-navigation-content {
+        max-height: calc(56dvh - 55px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        display: grid;
+        grid-template-columns: 82px minmax(0, 1fr);
+        align-items: stretch;
+        gap: 0.55rem;
+        padding: 0.5rem;
+        border-top: 1px solid #f1f5f9;
+      }
+      body:has(#view-indoor:not(.hidden)) #indoor-sidebar-nav {
+        gap: 0.2rem;
+        padding-right: 0.4rem;
+        border-right: 1px solid #e2e8f0;
+      }
+      body:has(#view-indoor:not(.hidden)) .indoor-sidebar-link {
+        min-height: 50px;
+        padding: 0.35rem 0.2rem;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.2rem;
+        font-size: 0.62rem;
+        text-align: center;
+        line-height: 1.15;
+      }
+      body:has(#view-indoor:not(.hidden)) #indoor-sidebar-panels {
+        min-width: 0;
+        overflow: auto;
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-controls-left {
+        width: 100%;
+        max-width: 100%;
+        max-height: none;
+        min-height: 0;
+        flex: 0 0 auto;
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-details-section,
+      body:has(#view-indoor:not(.hidden)) #nav-controls-right {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-details-section {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 0.75rem;
+      }
+      body:has(#view-indoor:not(.hidden)) #nav-controls-right {
+        max-height: none;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      body:has(#view-indoor:not(.hidden)) #view-indoor button,
+      body:has(#view-indoor:not(.hidden)) #nav-controls-left button,
+      body:has(#view-indoor:not(.hidden)) #nav-details-section button,
+      body:has(#view-indoor:not(.hidden)) #nav-controls-right button {
+        min-height: 36px;
+      }
+    }
     .leaflet-container img,
     .leaflet-container .leaflet-tile,
     .leaflet-container .leaflet-marker-icon,
@@ -76,6 +778,82 @@
     .leaflet-container .leaflet-tile {
       width: 256px !important;
       height: 256px !important;
+    }
+    .navigator-chat-widget {
+      position: fixed;
+      right: max(16px, env(safe-area-inset-right));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      z-index: 70;
+    }
+    #navigator-chat-panel {
+      position: absolute;
+      right: 0;
+      bottom: calc(100% + 12px);
+      width: min(440px, calc(100vw - 32px));
+      height: min(720px, calc(100dvh - 116px));
+      min-height: 430px;
+      display: flex;
+      overflow: hidden;
+      border: 1px solid #dbeafe;
+      border-radius: 22px;
+      background: #fff;
+      box-shadow: 0 24px 70px rgba(15, 23, 42, .24);
+      animation: navigator-chat-enter .18s ease-out;
+    }
+    #navigator-chat-panel.hidden { display: none; }
+    #navigator-chat-panel.is-maximized {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      right: auto;
+      bottom: 20px;
+      width: min(960px, calc(100vw - 40px));
+      height: auto;
+      min-height: 0;
+      transform: translateX(-50%);
+    }
+    #navigator-chat-messages { scrollbar-width: thin; }
+    .navigator-chat-bubble { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .navigator-chat-dots { display: inline-flex; gap: 2px; margin-left: 3px; }
+    .navigator-chat-dots i {
+      width: 4px;
+      height: 4px;
+      border-radius: 999px;
+      background: currentColor;
+      animation: navigator-chat-bounce .9s infinite ease-in-out;
+    }
+    .navigator-chat-dots i:nth-child(2) { animation-delay: .12s; }
+    .navigator-chat-dots i:nth-child(3) { animation-delay: .24s; }
+    @keyframes navigator-chat-enter {
+      from { opacity: 0; transform: translateY(8px) scale(.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes navigator-chat-bounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: .45; }
+      30% { transform: translateY(-3px); opacity: 1; }
+    }
+    @media (max-width: 640px) {
+      .navigator-chat-widget { right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); }
+      #navigator-chat-panel {
+        position: fixed;
+        inset: 12px 12px max(82px, calc(env(safe-area-inset-bottom) + 72px));
+        width: auto;
+        height: auto;
+        min-height: 0;
+        border-radius: 18px;
+      }
+      #navigator-chat-panel.is-maximized {
+        inset: 8px;
+        width: auto;
+        height: auto;
+        transform: none;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #navigator-chat-panel,
+      .navigator-chat-dots i {
+        animation: none;
+      }
     }
   </style>
 </head>
@@ -94,7 +872,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">SRITNav</h1>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">NAVIGATOR</h1>
             <span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase bg-blue-50 text-[#1463FF] border border-blue-100">Indoor &amp; Outdoor • No App</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-500 truncate">Shri Ram Institute of Technology • Madhotal, Jabalpur</p>
@@ -103,7 +881,7 @@
 
       <!-- Mode Switcher + Language + Demo Toggle -->
       <div class="flex items-center gap-2 flex-wrap">
-        <div class="w-full lg:w-auto grid grid-cols-4 lg:flex bg-slate-100 p-1 rounded-2xl border border-slate-200/80 gap-1">
+        <div id="top-mode-switcher" class="w-full lg:w-auto grid grid-cols-4 lg:flex bg-slate-100 p-1 rounded-2xl border border-slate-200/80 gap-1">
           <button id="btn-mode-home" type="button" class="px-2 sm:px-3.5 py-2 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-[#1463FF] text-white shadow-sm flex items-center justify-center gap-1 sm:gap-1.5 transition whitespace-nowrap">
             <i data-lucide="home" class="w-3.5 h-3.5"></i><span>Home</span>
           </button>
@@ -257,7 +1035,7 @@
       <div id="view-indoor" class="flex-1 flex flex-col soft-card rounded-3xl overflow-hidden border-2 border-slate-900 shadow-lg">
 
         <!-- Royal Blue Active Turn-by-Turn Header Banner (Signature HospaNav Style) -->
-        <div class="bg-[#1463FF] text-white px-4 py-3.5 flex items-center justify-between gap-3">
+        <div id="indoor-turn-banner" class="hidden bg-[#1463FF] text-white px-4 py-3.5 flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
             <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
               <i data-lucide="corner-up-right" class="w-5 h-5 text-white"></i>
@@ -274,7 +1052,7 @@
         </div>
 
         <!-- Responsive Map Controls, Floor Switcher & Step-Free Bar (Unobstructed Map View) -->
-        <div class="px-3 sm:px-4 py-2.5 border-b border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div id="indoor-map-toolbar" class="px-3 sm:px-4 py-2.5 border-b border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex flex-wrap items-center gap-2 min-w-0">
             <select id="select-building" class="hidden">
               <option value="B01">B01 • Main Academic Block (Phase 1)</option>
@@ -294,7 +1072,7 @@
               <input id="toggle-qr-overlay" type="checkbox" checked class="accent-[#1463FF]" />
               <span>QR Pins</span>
             </label>
-            <div class="flex items-center bg-slate-100 rounded-xl p-0.5 border border-slate-200">
+            <div id="indoor-zoom-controls" class="flex items-center bg-slate-100 rounded-xl p-0.5 border border-slate-200">
               <button id="btn-zoom-out" type="button" class="px-2 py-0.5 hover:bg-white rounded-lg font-bold text-slate-700" title="Zoom Out">−</button>
               <span id="zoom-readout" class="px-1.5 text-[11px] font-bold text-slate-700">100%</span>
               <button id="btn-zoom-in" type="button" class="px-2 py-0.5 hover:bg-white rounded-lg font-bold text-slate-700" title="Zoom In">+</button>
@@ -544,7 +1322,7 @@
         </div>
 
         <!-- Compact Unobstructed Navigation Legend Bar -->
-        <div class="px-3 sm:px-4 py-1.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-slate-700">
+        <div id="indoor-map-legend" class="hidden px-3 sm:px-4 py-1.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-slate-700">
           <div class="flex flex-wrap items-center gap-3 sm:gap-4">
             <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-emerald-200 inline-block"></span>You</span>
             <span class="flex items-center gap-1.5"><span class="w-4 h-1 rounded-full bg-[#1463FF] inline-block"></span>Route</span>
@@ -555,7 +1333,7 @@
         </div>
 
         <!-- Bottom Route Summary Card (Exact Screenshot Bottom Sheet Pattern!) -->
-        <div class="px-4 py-3 bg-white border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div id="indoor-route-summary" class="hidden px-4 py-3 bg-white border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
           <div class="min-w-0">
             <h3 id="bottom-dest-name" class="text-sm font-extrabold text-slate-900 truncate">Chemistry Lab</h3>
             <p id="bottom-dest-sub" class="text-[11px] text-slate-500">Ground Floor • B01 • <span id="metric-turns-inline">2</span> turns</p>
@@ -574,78 +1352,117 @@
       </div>
 
       <!-- OUTDOOR SATELLITE MAP VIEWPORT -->
-      <div id="view-outdoor" class="hidden w-full flex flex-col soft-card rounded-3xl border-2 border-slate-900 shadow-lg">
-        <div class="px-4 py-3 border-b border-slate-100 bg-white rounded-t-3xl flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-extrabold text-slate-900">SRIT Jabalpur Outdoor Campus Map</span>
-          </div>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button id="btn-tile-hybrid" type="button" class="px-2.5 py-1 rounded-xl text-xs font-bold bg-[#1463FF] text-white">Satellite + Labels</button>
-            <button id="btn-tile-sat" type="button" class="px-2.5 py-1 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">Satellite</button>
-            <button id="btn-tile-street" type="button" class="px-2.5 py-1 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">Street</button>
-          </div>
+      <div id="view-outdoor" class="hidden relative flex-1 w-full min-w-0 min-h-0 overflow-hidden bg-slate-100">
+        <div id="outdoor-map-wrap">
+          <div id="outdoor-map"></div>
         </div>
-        <!-- Single Clean Real OpenStreetMap Search Bar + Allow Current Location -->
-        <div class="relative px-4 py-2.5 bg-slate-50 border-b border-slate-200 z-30">
-          <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
-            <div class="relative flex-1 min-w-[200px]">
-              <i data-lucide="search" class="w-4 h-4 text-[#1463FF] absolute left-3 top-2.5 pointer-events-none"></i>
-              <input id="outdoor-search-input" type="text" autocomplete="off" placeholder="Search any place, road, landmark, city or SRIT campus point..." class="w-full pl-9 pr-3 py-2 text-xs font-semibold bg-white border border-slate-300 focus:border-[#1463FF] rounded-xl focus:outline-none shadow-sm transition" />
-            </div>
-            <button id="btn-outdoor-search" type="button" class="px-3.5 py-2 rounded-xl bg-[#1463FF] hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition shrink-0">Search</button>
-            <button id="btn-outdoor-clear" type="button" class="hidden px-2.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition shrink-0">Clear</button>
-          </div>
-          <div id="outdoor-search-results" class="hidden absolute left-4 right-4 top-full mt-1 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-64 overflow-y-auto custom-scroll divide-y divide-slate-100 z-50"></div>
-        </div>
-        <div id="outdoor-gps-bar" class="px-4 py-2 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span id="outdoor-gps-status" class="hidden font-semibold text-slate-700"></span>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <select id="select-osm-profile" class="px-2 py-1 rounded-lg bg-white border border-emerald-300 text-[11px] font-bold text-emerald-900">
-              <option value="foot">OSM Walk Route</option>
-              <option value="driving">OSM Drive Route</option>
-            </select>
-            <button id="btn-outdoor-gate-pos" type="button" class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-100 border border-emerald-300 text-[11px] font-bold text-emerald-800">Set at Main Gate</button>
-            <button id="btn-outdoor-center" type="button" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700">Center Campus</button>
-            <button id="btn-clear-outdoor-map" type="button" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-[11px] font-bold text-rose-700">Clear Map</button>
-            <a id="link-osm-external" href="https://www.google.com/maps/dir/?api=1&destination=23.201111,79.910000&travelmode=walking" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-[#1463FF] hover:bg-blue-700 text-white text-[11px] font-bold">Google Maps ↗</a>
-          </div>
-        </div>
-        <!-- Actual From -> Destination Live Summary Card (Google Maps Style) -->
-        <div id="outdoor-route-summary-card" class="hidden px-4 py-3 bg-white border-b border-slate-200">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="space-y-1.5 min-w-0 flex-1">
-              <div class="flex items-center gap-2 text-xs">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-emerald-200 shrink-0"></span>
-                <span class="font-bold text-slate-500 shrink-0">Your Location:</span>
-                <span id="out-card-from" class="font-extrabold text-slate-900 truncate">—</span>
+
+        <div id="outdoor-search-panel" class="absolute top-3 left-3 z-[1200] w-[min(430px,calc(100%-1.5rem))] rounded-3xl border border-slate-200 bg-white/95 p-3 shadow-xl backdrop-blur-md">
+          <div class="space-y-2.5">
+            <div class="relative">
+              <label for="outdoor-from-search-input" class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">From</label>
+              <div class="flex items-center gap-2">
+                <div class="relative min-w-0 flex-1">
+                  <i data-lucide="map-pin" class="w-4 h-4 text-[#1463FF] absolute left-3 top-2.5 pointer-events-none"></i>
+                  <input id="outdoor-from-search-input" type="text" autocomplete="off" placeholder="Starting location" class="w-full pl-9 pr-3 py-2.5 text-xs font-semibold bg-white border border-slate-200 focus:border-[#1463FF] rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-100 transition" />
+                </div>
+                <button id="btn-outdoor-current-loc" type="button" aria-label="Show my current location on the outdoor map" title="Use your device location" class="shrink-0 px-2.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-100 text-[11px] font-bold text-[#1463FF] flex items-center gap-1 disabled:opacity-60 disabled:cursor-wait">
+                  <i data-lucide="locate-fixed" class="w-3.5 h-3.5"></i><span>My Location</span>
+                </button>
               </div>
-              <div class="flex items-center gap-2 text-xs">
-                <span class="w-2.5 h-2.5 rounded-full bg-rose-600 ring-2 ring-rose-200 shrink-0"></span>
-                <span class="font-bold text-slate-500 shrink-0">Actual Destination:</span>
-                <span id="out-card-to" class="font-extrabold text-[#1463FF] truncate">—</span>
-              </div>
-              <p id="out-card-coords" class="text-[10px] text-slate-500 pl-4"></p>
+              <div id="outdoor-from-search-results" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-64 overflow-y-auto custom-scroll divide-y divide-slate-100 z-50"></div>
             </div>
-            <div class="flex items-center gap-3 shrink-0 bg-blue-50/80 border border-blue-200 rounded-2xl px-3.5 py-2">
-              <div class="text-right">
-                <p id="out-card-eta" class="text-sm font-extrabold text-[#1463FF] leading-tight">—</p>
-                <p id="out-card-dist" class="text-[11px] font-bold text-slate-600">—</p>
-              </div>
-              <a id="out-card-gmaps" href="https://www.google.com/maps/dir/?api=1&destination=23.201111,79.910000&travelmode=walking" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-[#1463FF] hover:bg-blue-700 text-white text-[11px] font-bold shadow-sm transition">Navigate ↗</a>
+
+            <div class="flex justify-center -my-1">
+              <button id="btn-outdoor-swap" type="button" aria-label="Swap start and destination" class="px-2 py-1 rounded-lg text-[10px] font-bold text-[#1463FF] hover:bg-blue-50 flex items-center gap-1">
+                <i data-lucide="arrow-up-down" class="w-3 h-3"></i>Swap
+              </button>
             </div>
+
+            <div class="relative">
+              <label for="outdoor-search-input" class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">To</label>
+              <div class="flex items-center gap-2">
+                <div class="relative min-w-0 flex-1">
+                  <i data-lucide="search" class="w-4 h-4 text-[#1463FF] absolute left-3 top-2.5 pointer-events-none"></i>
+                  <input id="outdoor-search-input" type="text" autocomplete="off" placeholder="Search destination" class="w-full pl-9 pr-3 py-2.5 text-xs font-semibold bg-white border border-slate-200 focus:border-[#1463FF] rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-100 transition" />
+                </div>
+                <button id="btn-outdoor-search" type="button" aria-label="Search destinations" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition shrink-0">Search</button>
+                <button id="btn-outdoor-clear" type="button" class="hidden px-2.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition shrink-0">Clear</button>
+              </div>
+              <div id="outdoor-search-results" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-64 overflow-y-auto custom-scroll divide-y divide-slate-100 z-50"></div>
+            </div>
+
+            <details id="outdoor-route-details" class="group">
+              <summary id="btn-outdoor-find-route" class="list-none cursor-pointer w-full px-3.5 py-2.5 rounded-xl bg-[#1463FF] hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5 [&::-webkit-details-marker]:hidden">
+                <i data-lucide="route" class="w-3.5 h-3.5"></i>Find Route
+              </summary>
+              <div id="outdoor-route-summary-card" class="hidden mt-2 px-3 py-3 bg-white border border-slate-200 rounded-2xl shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div class="space-y-1.5 min-w-0 flex-1">
+                    <div class="flex items-center gap-2 text-xs">
+                      <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-emerald-200 shrink-0"></span>
+                      <span class="font-bold text-slate-500 shrink-0">Your Location:</span>
+                      <span id="out-card-from" class="font-extrabold text-slate-900 truncate">—</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs">
+                      <span class="w-2.5 h-2.5 rounded-full bg-rose-600 ring-2 ring-rose-200 shrink-0"></span>
+                      <span class="font-bold text-slate-500 shrink-0">Actual Destination:</span>
+                      <span id="out-card-to" class="font-extrabold text-[#1463FF] truncate">—</span>
+                    </div>
+                    <p id="out-card-coords" class="text-[10px] text-slate-500 pl-4"></p>
+                  </div>
+                  <div class="flex items-center gap-3 shrink-0 bg-blue-50/80 border border-blue-200 rounded-2xl px-3.5 py-2">
+                    <div class="text-right">
+                      <p id="out-card-eta" class="text-sm font-extrabold text-[#1463FF] leading-tight">—</p>
+                      <p id="out-card-dist" class="text-[11px] font-bold text-slate-600">—</p>
+                    </div>
+                    <a id="out-card-gmaps" href="https://www.google.com/maps/dir/?api=1&destination=23.201111,79.910000&travelmode=walking" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-[#1463FF] hover:bg-blue-700 text-white text-[11px] font-bold shadow-sm transition">Navigate ↗</a>
+                  </div>
+                </div>
+              </div>
+              <div id="outdoor-osm-steps-wrap" class="hidden mt-2 px-3 py-2 bg-blue-50/90 border border-blue-200 rounded-2xl text-xs">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span class="font-extrabold text-[#1463FF] text-[11px] uppercase tracking-wider">OpenStreetMap Turn-by-Turn Route</span>
+                  <button id="btn-toggle-osm-steps" type="button" class="text-[11px] font-bold text-slate-600 hover:text-slate-900">Hide</button>
+                </div>
+                <ol id="outdoor-osm-steps-list" class="list-decimal pl-4 space-y-0.5 text-[11px] text-slate-700 max-h-28 overflow-y-auto custom-scroll"></ol>
+              </div>
+            </details>
           </div>
         </div>
 
-        <div id="outdoor-osm-steps-wrap" class="hidden px-4 py-2 bg-blue-50/80 border-b border-blue-200 text-xs">
-          <div class="flex items-center justify-between gap-2 mb-1">
-            <span class="font-extrabold text-[#1463FF] text-[11px] uppercase tracking-wider">OpenStreetMap Turn-by-Turn Route</span>
-            <button id="btn-toggle-osm-steps" type="button" class="text-[11px] font-bold text-slate-600 hover:text-slate-900">Hide</button>
-          </div>
-          <ol id="outdoor-osm-steps-list" class="list-decimal pl-4 space-y-0.5 text-[11px] text-slate-700 max-h-28 overflow-y-auto custom-scroll"></ol>
+        <div id="outdoor-gps-bar" class="absolute right-3 bottom-4 z-[1100] flex flex-col items-end gap-2">
+          <details id="outdoor-layer-menu" class="outdoor-map-menu">
+            <summary aria-label="Map layers" class="outdoor-map-menu-trigger">
+              <i data-lucide="layers-2" class="w-4 h-4"></i><span>Layers</span>
+            </summary>
+            <div class="outdoor-map-menu-panel flex flex-col gap-1.5">
+              <button id="btn-tile-hybrid" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-[#1463FF] text-white">Satellite + Labels</button>
+              <button id="btn-tile-sat" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">Satellite</button>
+              <button id="btn-tile-street" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">Street</button>
+            </div>
+          </details>
+          <button id="btn-outdoor-recenter" type="button" aria-label="Recenter map on your current location" title="Recenter on your live location" class="hidden outdoor-map-menu-trigger text-[#1463FF]">
+            <i data-lucide="crosshair" class="w-4 h-4"></i><span>Recenter</span>
+          </button>
+          <details id="outdoor-more-menu" class="outdoor-map-menu">
+            <summary aria-label="More map controls" class="outdoor-map-menu-trigger">
+              <i data-lucide="ellipsis" class="w-4 h-4"></i><span>More</span>
+            </summary>
+            <div class="outdoor-map-menu-panel flex flex-col gap-1.5">
+              <select id="select-osm-profile" class="w-full px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700">
+                <option value="foot">OSM Walk Route</option>
+                <option value="driving">OSM Drive Route</option>
+              </select>
+              <button id="btn-outdoor-gate-pos" type="button" class="px-3 py-2 rounded-xl bg-white hover:bg-blue-50 border border-slate-200 text-left text-xs font-semibold text-slate-700">Set at Main Gate</button>
+              <button id="btn-outdoor-center" type="button" class="px-3 py-2 rounded-xl bg-white hover:bg-blue-50 border border-slate-200 text-left text-xs font-semibold text-slate-700">Center Campus</button>
+              <button id="btn-clear-outdoor-map" type="button" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-100 text-left text-xs font-semibold text-rose-700">Clear Map</button>
+              <a id="link-osm-external" href="https://www.google.com/maps/dir/?api=1&destination=23.201111,79.910000&travelmode=walking" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-[#1463FF] hover:bg-blue-700 text-white text-xs font-bold text-center">Google Maps ↗</a>
+            </div>
+          </details>
         </div>
-        <div id="outdoor-map-wrap" class="rounded-b-3xl">
-          <div id="outdoor-map"></div>
-        </div>
+
+        <span id="outdoor-gps-status" class="hidden absolute bottom-4 left-3 z-[1050] max-w-[min(380px,calc(100%-6rem))] rounded-2xl border border-slate-200 bg-white/95 px-3 py-2 text-[11px] font-semibold text-slate-700 shadow-lg backdrop-blur-sm"></span>
       </div>
 
       <!-- ADMIN MAP EDITOR VIEWPORT -->
@@ -771,27 +1588,37 @@
         </div>
       </div>
     
-      <section id="nav-details-section" class="hidden w-full soft-card rounded-3xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div class="space-y-1 min-w-0">
-        <div class="flex items-center gap-2 flex-wrap">
-          <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Destination Details</h3>
-          <span id="detail-status-badge" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Schematic Label</span>
-        </div>
-        <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-          <h4 id="detail-name" class="text-base font-extrabold text-slate-900">Chemistry Lab</h4>
-          <p id="detail-meta" class="text-xs text-slate-500">Main Academic Block (B01) • Ground Floor • Lab</p>
-        </div>
-        <p id="detail-desc" class="text-xs text-slate-600 leading-relaxed"></p>
-      </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <button id="btn-set-start" type="button" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition">Set Start</button>
-        <button id="btn-set-dest" type="button" class="px-4 py-2.5 bg-[#1463FF] hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm transition">Navigate Here</button>
-      </div>
-    </section>
     </section>
 
-    <!-- DESTINATION DETAILS BAR (Directly Below Map) -->
-    <aside id="nav-controls-left" class="hidden lg:col-span-4 soft-card rounded-3xl flex flex-col overflow-hidden w-full min-w-0 max-h-[520px] lg:max-h-[730px]">
+    <details id="indoor-navigation-panel" class="hidden lg:col-span-4 min-w-0">
+      <summary>
+        <span class="w-8 h-8 rounded-xl bg-blue-50 text-[#1463FF] flex items-center justify-center shrink-0">
+          <i data-lucide="navigation" class="w-4 h-4"></i>
+        </span>
+        <span id="indoor-panel-title">Search and navigate</span>
+        <span id="indoor-panel-hint" class="ml-auto text-[10px] font-medium text-slate-500 sm:hidden">Rooms · Route · QR/BLE</span>
+        <i data-lucide="chevron-up" class="indoor-panel-chevron w-4 h-4 text-slate-500"></i>
+      </summary>
+      <div id="indoor-navigation-content">
+        <nav id="indoor-sidebar-nav" aria-label="Campus navigation sections">
+          <button id="indoor-nav-search" type="button" class="indoor-sidebar-link is-active" data-indoor-section="search" aria-current="page">
+            <i data-lucide="search" class="w-4 h-4"></i><span>Search</span>
+          </button>
+          <button id="indoor-nav-destination" type="button" class="indoor-sidebar-link" data-indoor-section="destination">
+            <i data-lucide="map-pin" class="w-4 h-4"></i><span>Destination Details</span>
+          </button>
+          <button id="indoor-nav-route" type="button" class="indoor-sidebar-link" data-indoor-section="route">
+            <i data-lucide="route" class="w-4 h-4"></i><span>Route Details</span>
+          </button>
+          <button id="indoor-nav-position" type="button" class="indoor-sidebar-link" data-indoor-section="position">
+            <i data-lucide="scan-line" class="w-4 h-4"></i><span>QR / BLE</span>
+          </button>
+          <button id="indoor-nav-dashboard" type="button" class="indoor-sidebar-link" data-indoor-section="dashboard">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Dashboard</span>
+          </button>
+        </nav>
+        <div id="indoor-sidebar-panels" data-active-section="search">
+    <aside id="nav-controls-left" class="hidden soft-card rounded-3xl flex flex-col overflow-hidden w-full min-w-0 max-h-[520px] lg:max-h-[730px]">
       <!-- Current Scan Banner Pill (just like "Scanned at Main Lobby · Ground") -->
       <div class="p-3.5 pb-2.5 border-b border-slate-100 space-y-2.5">
         <button id="btn-top-qr-pill" type="button" class="w-full px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100/80 border border-blue-100 text-[#1463FF] text-xs font-semibold flex items-center justify-between transition">
@@ -950,16 +1777,38 @@
             <div id="ble-results" class="space-y-1.5 text-xs"></div>
           </div>
         </div>
+      </aside>
 
+    <section id="nav-details-section" class="hidden w-full min-w-0 soft-card rounded-3xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="space-y-1 min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Destination Details</h3>
+          <span id="detail-status-badge" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Schematic Label</span>
+        </div>
+        <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          <h4 id="detail-name" class="text-base font-extrabold text-slate-900">Chemistry Lab</h4>
+          <p id="detail-meta" class="text-xs text-slate-500">Main Academic Block (B01) • Ground Floor • Lab</p>
+        </div>
+        <p id="detail-desc" class="text-xs text-slate-600 leading-relaxed"></p>
       </div>
-    </aside>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-set-start" type="button" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition">Set Start</button>
+        <button id="btn-set-dest" type="button" class="px-4 py-2.5 bg-[#1463FF] hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm transition">Navigate Here</button>
+      </div>
+    </section>
 
     <!-- LEFT PANEL: Clean Mobile-App Style Search, Quick Find & Route Controls -->
 
     <!-- RIGHT PANEL: Turn-by-Turn Steps, You-Are-Here QR Card & Selected Location Details -->
-    <aside id="nav-controls-right" class="hidden lg:col-span-12 grid grid-cols-1 lg:grid-cols-2 gap-3 w-full min-w-0">
+    <aside id="nav-controls-right" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-3 w-full min-w-0">
 
       <!-- Turn-by-Turn Directions Card -->
+      <details id="route-details-disclosure" class="indoor-disclosure">
+        <summary class="indoor-disclosure-summary">
+          <i data-lucide="route" class="w-4 h-4 text-[#1463FF]"></i>
+          <span id="route-details-title">Route Details</span>
+          <i data-lucide="chevron-down" class="indoor-disclosure-chevron w-4 h-4 text-slate-500"></i>
+        </summary>
       <div id="steps-card" class="soft-card rounded-3xl p-4 space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Turn-by-Turn Steps</h2>
@@ -985,9 +1834,16 @@
 
         <ol id="directions-list" class="space-y-1.5 text-xs"></ol>
       </div>
+      </details>
 
       <!-- "YOU ARE HERE" QR Checkpoint Card (Inspired by bottom-left card in screenshot!) -->
-      <div class="soft-card rounded-3xl p-4 space-y-2.5">
+      <details id="checkpoint-details-disclosure" class="indoor-disclosure">
+        <summary class="indoor-disclosure-summary">
+          <i data-lucide="scan-line" class="w-4 h-4 text-[#1463FF]"></i>
+          <span id="checkpoint-details-title">QR/BLE Checkpoint</span>
+          <i data-lucide="chevron-down" class="indoor-disclosure-chevron w-4 h-4 text-slate-500"></i>
+        </summary>
+      <div id="qr-checkpoint-card" class="soft-card rounded-3xl p-4 space-y-2.5">
         <div class="flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase tracking-wider">
           <span>SRITNav Checkpoint</span>
           <span id="qr-card-code" class="font-mono text-[#1463FF]">QR-B01-G-001</span>
@@ -1011,8 +1867,36 @@
           </div>
         </div>
       </div>
+      </details>
 
     </aside>
+          <section id="panel-dashboard" class="hidden soft-card rounded-2xl p-3.5 space-y-3 overflow-y-auto custom-scroll">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">Indoor Dashboard</h2>
+              <p class="text-[11px] text-slate-500 mt-0.5">Your current campus navigation</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Current floor</p>
+              <p id="dashboard-floor" class="mt-1 text-xs font-bold text-slate-800"></p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Starting location</p>
+                <p id="dashboard-start" class="mt-1 text-xs font-semibold text-slate-800"></p>
+              </div>
+              <div class="border-t border-slate-200 pt-2">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Destination</p>
+                <p id="dashboard-destination" class="mt-1 text-xs font-semibold text-slate-800"></p>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="dashboard-open-search" type="button" class="px-2.5 py-2 rounded-xl bg-[#1463FF] text-white text-xs font-bold hover:bg-blue-700">Search places</button>
+              <button id="dashboard-open-route" type="button" class="px-2.5 py-2 rounded-xl bg-blue-50 text-[#1463FF] text-xs font-bold hover:bg-blue-100">Route details</button>
+            </div>
+          </section>
+          </div>
+        </div>
+    </details>
   </main>
   <!-- Mobile Bottom Navigation Bar (Visible on Phones & Small Tablets < md) -->
   <nav id="mobile-bottom-nav" aria-label="Mobile Navigation" class="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200 px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-4 gap-1 shadow-[0_-6px_24px_rgba(15,23,42,0.12)]">
@@ -1045,6 +1929,47 @@
       <span class="text-slate-600">Arrive</span>
     </div>
   </footer>
+
+  <div id="navigator-chat-widget" class="navigator-chat-widget">
+    <section id="navigator-chat-panel" class="hidden flex-col" role="dialog" aria-label="Navigator AI campus assistant">
+      <header class="flex items-center justify-between gap-3 px-4 py-3 bg-[#1463FF] text-white">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-10 h-10 rounded-2xl bg-white/15 ring-1 ring-white/25 flex items-center justify-center shrink-0"><i data-lucide="bot" class="w-5 h-5"></i></span>
+          <div class="min-w-0">
+            <h2 class="text-sm font-extrabold leading-tight">NAVIGATOR AI</h2>
+            <p class="text-[10px] text-blue-100 truncate">Your Smart Campus Assistant</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="navigator-chat-clear" type="button" aria-label="Clear chat history" title="Clear chat" class="p-2 rounded-xl hover:bg-white/15 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          <button id="navigator-chat-maximize" type="button" aria-label="Maximize chat" title="Maximize" aria-pressed="false" class="p-2 rounded-xl hover:bg-white/15 transition"><i data-lucide="maximize-2" class="w-4 h-4"></i></button>
+          <button id="navigator-chat-minimize" type="button" aria-label="Minimize chat" title="Minimize" class="p-2 rounded-xl hover:bg-white/15 transition"><i data-lucide="minus" class="w-4 h-4"></i></button>
+          <button id="navigator-chat-close" type="button" aria-label="Close chat" title="Close" class="p-2 rounded-xl hover:bg-white/15 transition"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+      </header>
+      <div id="navigator-chat-messages" class="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3 bg-slate-50" role="log" aria-live="polite" aria-relevant="additions"></div>
+      <div class="px-3 py-2 border-t border-slate-100 bg-white">
+        <p class="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">Quick questions</p>
+        <div id="navigator-chat-suggestions" class="grid grid-cols-2 gap-1.5">
+          <button type="button" data-chat-suggestion="What locations are available on campus?" class="px-2 py-1.5 rounded-lg border border-blue-100 bg-blue-50 hover:bg-blue-100 text-[10px] font-bold text-[#1463FF] transition">Find a Location</button>
+          <button type="button" data-chat-suggestion="Navigate to the Library" class="px-2 py-1.5 rounded-lg border border-blue-100 bg-blue-50 hover:bg-blue-100 text-[10px] font-bold text-[#1463FF] transition">Navigate to Library</button>
+          <button type="button" data-chat-suggestion="Find the Account Office" class="px-2 py-1.5 rounded-lg border border-blue-100 bg-blue-50 hover:bg-blue-100 text-[10px] font-bold text-[#1463FF] transition">Find Account Office</button>
+          <button type="button" data-chat-suggestion="Locate washrooms" class="px-2 py-1.5 rounded-lg border border-blue-100 bg-blue-50 hover:bg-blue-100 text-[10px] font-bold text-[#1463FF] transition">Locate Washrooms</button>
+          <button type="button" data-chat-suggestion="Show Campus Map" class="px-2 py-1.5 rounded-lg border border-blue-100 bg-blue-50 hover:bg-blue-100 text-[10px] font-bold text-[#1463FF] transition">Show Campus Map</button>
+          <button type="button" data-chat-suggestion="Where am I?" class="px-2 py-1.5 rounded-lg border border-blue-100 bg-blue-50 hover:bg-blue-100 text-[10px] font-bold text-[#1463FF] transition">Where Am I?</button>
+          <button type="button" data-chat-suggestion="Help & support" class="col-span-2 px-2 py-1.5 rounded-lg border border-blue-100 bg-blue-50 hover:bg-blue-100 text-[10px] font-bold text-[#1463FF] transition">Help &amp; Support</button>
+        </div>
+      </div>
+      <form id="navigator-chat-form" class="flex items-end gap-2 p-3 border-t border-slate-100 bg-white">
+        <button id="navigator-chat-mic" type="button" aria-label="Ask by voice" title="Ask by voice" class="w-10 h-10 shrink-0 rounded-xl border border-slate-200 text-slate-600 hover:bg-blue-50 hover:text-[#1463FF] transition flex items-center justify-center"><i data-lucide="mic" class="w-4 h-4"></i></button>
+        <textarea id="navigator-chat-input" rows="1" maxlength="1200" aria-label="Message Navigator AI" placeholder="Ask about a campus location..." class="flex-1 min-w-0 resize-none max-h-20 px-3 py-2.5 rounded-xl border border-slate-200 focus:border-[#1463FF] focus:ring-2 focus:ring-blue-100 outline-none text-xs leading-5"></textarea>
+        <button id="navigator-chat-send" type="submit" aria-label="Send message" class="w-10 h-10 shrink-0 rounded-xl bg-[#1463FF] hover:bg-blue-700 text-white transition flex items-center justify-center"><i data-lucide="send" class="w-4 h-4"></i></button>
+      </form>
+    </section>
+    <button id="navigator-chat-toggle" type="button" aria-label="Open Navigator AI campus assistant" aria-expanded="false" class="w-14 h-14 rounded-full bg-[#1463FF] hover:bg-blue-700 text-white shadow-xl shadow-blue-900/25 ring-4 ring-blue-100 transition hover:scale-105 flex items-center justify-center">
+      <i data-lucide="bot" class="w-6 h-6"></i>
+    </button>
+  </div>
 
   <script>
     // =========================================================================
@@ -1902,8 +2827,14 @@
       outdoorStyle: 'hybrid',
       markerLayer: null,
       userLocationLayer: null,
+      outdoorRouteLayer: null,
+      userLocationMarker: null,
+      userAccuracyCircle: null,
+      lastOutdoorRouteOrigin: null,
+      outdoorRouteRequestId: 0,
       userLatLng: null,
       geoWatchId: null,
+      locationRequestResolve: null,
       osmProfile: 'foot',
     };
 
@@ -1953,6 +2884,7 @@
           renderFloorButtons();
         });
       });
+      updateIndoorDashboard();
     }
 
     function renderIndoorMap() {
@@ -2007,6 +2939,7 @@
             ev.stopPropagation();
             state.selectedLocId = loc.id;
             renderDetailsPanel();
+            switchIndoorSection('destination');
             renderIndoorMap();
           });
           hitLayer.appendChild(r);
@@ -2328,9 +3261,23 @@
       document.getElementById('detail-name').textContent = loc.name;
       document.getElementById('detail-meta').textContent = `${b ? b.name : loc.buildingId} • ${f ? f.name : loc.floorId} • ${loc.category}`;
       document.getElementById('detail-desc').textContent = loc.desc;
+      updateIndoorDashboard();
       const badge = document.getElementById('detail-status-badge');
       badge.textContent = loc.isDemo ? 'Sample Demo Fixture' : (loc.verified ? 'GPS Verified On Site ✓' : 'Schematic Label');
       badge.className = `text-[10px] font-bold px-2.5 py-0.5 rounded-full ${loc.verified ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}`;
+    }
+
+    function updateIndoorDashboard() {
+      const start = LOCATIONS.find(loc => loc.nodeId === state.startNodeId);
+      const destination = LOCATIONS.find(loc => loc.nodeId === state.destNodeId);
+      const floor = FLOORS.find(item => item.floorId === state.floorId);
+      const nodeLabel = (nodeId, fallback) => NODES.find(node => node.nodeId === nodeId)?.label || fallback;
+
+      document.getElementById('dashboard-floor').textContent = floor
+        ? `${floor.name} • ${floor.buildingId}`
+        : state.floorId === 'OUTDOOR' ? 'Outdoor campus' : state.floorId;
+      document.getElementById('dashboard-start').textContent = start?.name || nodeLabel(state.startNodeId, 'Starting location not set');
+      document.getElementById('dashboard-destination').textContent = destination?.name || nodeLabel(state.destNodeId, 'Destination not selected');
     }
 
     function renderSearchResults() {
@@ -2371,6 +3318,7 @@
           }
           populateSelects();
           renderDetailsPanel();
+          if (loc.floorId !== 'OUTDOOR') switchIndoorSection('destination');
           calculateAndRenderRoute(true);
           showToast(`Navigating to ${loc.name}`, 'success');
         });
@@ -2444,128 +3392,165 @@
       return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
     }
 
-    async function setOutdoorUserLocation(lat, lng, accuracyMeters = 12, sourceLabel = 'Live GPS') {
+    function formatLatLng(lat, lng, precision = 5) {
+      const latitude = `${Math.abs(lat).toFixed(precision)}°${lat < 0 ? 'S' : 'N'}`;
+      const longitude = `${Math.abs(lng).toFixed(precision)}°${lng < 0 ? 'W' : 'E'}`;
+      return `${latitude}, ${longitude}`;
+    }
+
+    async function setOutdoorUserLocation(lat, lng, accuracyMeters = 12, sourceLabel = 'Live GPS', options = {}) {
       if (!state.leafletMap || !state.userLocationLayer) return;
+      const firstFix = !state.userLatLng || state.userLatLng.sourceLabel !== sourceLabel;
+      const position = [lat, lng];
+      const radius = Math.min(Math.max(accuracyMeters || 10, 6), 150);
       state.userLatLng = { lat, lng, accuracyMeters, sourceLabel };
-      state.userLocationLayer.clearLayers();
 
-      // Accuracy halo circle
-      L.circle([lat, lng], {
-        radius: Math.min(Math.max(accuracyMeters || 10, 6), 150),
-        color: '#10b981',
-        fillColor: '#10b981',
-        fillOpacity: 0.18,
-        weight: 2,
-      }).addTo(state.userLocationLayer);
+      if (!state.userAccuracyCircle) {
+        state.userAccuracyCircle = L.circle(position, {
+          radius,
+          color: '#1463ff',
+          fillColor: '#1463ff',
+          fillOpacity: 0.14,
+          weight: 2,
+        }).addTo(state.userLocationLayer);
+      } else {
+        state.userAccuracyCircle.setLatLng(position).setRadius(radius);
+      }
 
-      // High-visibility pulsing "YOU" outdoor marker
       const userIcon = L.divIcon({
         className: 'custom-user-gps-icon',
-        html: '<div style="width:22px;height:22px;border-radius:999px;background:#10b981;border:4px solid #ffffff;box-shadow:0 0 0 6px rgba(16,185,129,0.28),0 4px 12px rgba(0,0,0,0.3);"></div>',
-        iconSize: [22, 22],
-        iconAnchor: [11, 11],
+        html: '<div class="live-location-marker"><span class="live-location-pulse"></span><span class="live-location-dot"></span></div>',
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
       });
+      if (!state.userLocationMarker) {
+        state.userLocationMarker = L.marker(position, { icon: userIcon }).addTo(state.userLocationLayer);
+      } else {
+        state.userLocationMarker.setLatLng(position).setIcon(userIcon);
+      }
 
-      const gate = CAMPUS_META.verifiedMainGate;
-      const b01 = CAMPUS_META.verifiedEntrance;
-      const distGate = haversineMeters(lat, lng, gate.lat, gate.lng);
-      const distB01 = haversineMeters(lat, lng, b01.lat, b01.lng);
-      const target = state.outdoorCustomTarget
-        ? { name: state.outdoorCustomTarget.name, lat: state.outdoorCustomTarget.lat, lng: state.outdoorCustomTarget.lng, dist: haversineMeters(lat, lng, state.outdoorCustomTarget.lat, state.outdoorCustomTarget.lng) }
-        : (distGate <= distB01 ? { name: 'SRIT Main Gate', ...gate, dist: distGate } : { name: 'Block B01 Entrance', ...b01, dist: distB01 });
-
-      // Update external Google Maps live directions link
-      const gmapsMode = state.osmProfile === 'driving' ? 'driving' : 'walking';
-      const extLink = document.getElementById('link-osm-external');
-      if (extLink) {
-        extLink.href = `https://www.google.com/maps/dir/?api=1&origin=${lat.toFixed(6)},${lng.toFixed(6)}&destination=${target.lat.toFixed(6)},${target.lng.toFixed(6)}&travelmode=${gmapsMode}`;
+      const isLiveGps = sourceLabel === 'Current Location';
+      state.userLocationMarker.bindPopup(isLiveGps ? '<b>You are here</b>' : `<b>${sourceLabel}</b>`);
+      const recenterButton = document.getElementById('btn-outdoor-recenter');
+      recenterButton.classList.toggle('hidden', !isLiveGps);
+      if (isLiveGps && firstFix) state.userLocationMarker.openPopup();
+      if (options.center || (isLiveGps && firstFix)) {
+        state.leafletMap.setView(position, 17, { animate: true });
       }
 
       const statusEl = document.getElementById('outdoor-gps-status');
-      const userMarker = L.marker([lat, lng], { icon: userIcon }).addTo(state.userLocationLayer);
+      if (statusEl) statusEl.classList.remove('hidden');
+      const target = state.outdoorCustomTarget;
+      const summaryCard = document.getElementById('outdoor-route-summary-card');
+      if (!target) {
+        state.outdoorRouteRequestId += 1;
+        state.lastOutdoorRouteOrigin = null;
+        if (state.outdoorRouteLayer) state.outdoorRouteLayer.clearLayers();
+        if (summaryCard) summaryCard.classList.add('hidden');
+        if (statusEl) {
+          statusEl.textContent = `${isLiveGps ? 'You are here' : sourceLabel}: ${formatLatLng(lat, lng)} (±${Math.round(accuracyMeters)} m). Search for a destination to get directions.`;
+        }
+        return;
+      }
 
-      // Query real OpenStreetMap OSRM road/footpath routing from ANY user location to SRIT!
+      const now = Date.now();
+      const previousOrigin = state.lastOutdoorRouteOrigin;
+      const shouldUpdateRoute = options.forceRoute ||
+        !previousOrigin ||
+        haversineMeters(lat, lng, previousOrigin.lat, previousOrigin.lng) >= 25 ||
+        now - previousOrigin.updatedAt >= 15000;
+      if (!shouldUpdateRoute) {
+        if (statusEl) statusEl.textContent = `${isLiveGps ? 'You are here' : sourceLabel}: ${formatLatLng(lat, lng)}. Tracking route to ${target.name}.`;
+        return;
+      }
+
+      state.lastOutdoorRouteOrigin = { lat, lng, updatedAt: now };
+      const requestId = ++state.outdoorRouteRequestId;
+      if (state.outdoorRouteLayer) state.outdoorRouteLayer.clearLayers();
+      state.activeOutdoorRouteCoords = [];
+      if (summaryCard) summaryCard.classList.add('hidden');
+      const stepsWrap = document.getElementById('outdoor-osm-steps-wrap');
+      const stepsList = document.getElementById('outdoor-osm-steps-list');
+      if (stepsWrap) stepsWrap.classList.add('hidden');
+      if (stepsList) stepsList.replaceChildren();
+      if (statusEl) statusEl.textContent = `${isLiveGps ? 'You are here' : sourceLabel}: ${formatLatLng(lat, lng)}. Fetching route to ${target.name}…`;
+
+      const gmapsMode = state.osmProfile === 'driving' ? 'driving' : 'walking';
+      const externalLink = document.getElementById('link-osm-external');
+      const gmapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${lat.toFixed(6)},${lng.toFixed(6)}&destination=${target.lat.toFixed(6)},${target.lng.toFixed(6)}&travelmode=${gmapsMode}`;
+      if (externalLink) externalLink.href = gmapsUrl;
+
       let routeLine = null;
-      let distMeters = target.dist;
-      let etaMins = Math.max(1, Math.round(distMeters / (state.osmProfile === 'driving' ? 500 : state.speed * 60)));
-      let routeTypeLabel = 'Direct GPS';
-
+      let distanceMeters = null;
+      let etaMinutes = null;
+      let routeTypeLabel = 'OpenStreetMap';
+      const routeController = new AbortController();
+      const routeTimeoutId = setTimeout(() => routeController.abort(), 10000);
       try {
-        if (statusEl) { statusEl.classList.remove('hidden'); statusEl.innerHTML = `<b>${sourceLabel}:</b> Fetching route to <b>${target.name}</b>...`; }
         const url = `https://router.project-osrm.org/route/v1/${state.osmProfile}/${lng.toFixed(6)},${lat.toFixed(6)};${target.lng.toFixed(6)},${target.lat.toFixed(6)}?overview=full&geometries=geojson&steps=true`;
-        const resp = await fetch(url);
-        if (resp.ok) {
-          const data = await resp.json();
-          if (data && data.routes && data.routes.length > 0) {
-            const best = data.routes[0];
-            distMeters = Math.round(best.distance);
-            etaMins = Math.max(1, Math.round(best.duration / 60));
-            const latlngs = best.geometry.coordinates.map(([cLng, cLat]) => [cLat, cLng]);
-            state.activeOutdoorRouteCoords = latlngs;
-            routeLine = L.polyline(latlngs, { color: '#1463ff', weight: 5, opacity: 0.9 }).addTo(state.userLocationLayer);
-            routeTypeLabel = state.osmProfile === 'driving' ? 'OSM Road (Drive)' : 'OSM Path (Walk)';
-            const stepsWrap = document.getElementById('outdoor-osm-steps-wrap');
-            const stepsList = document.getElementById('directions-list');
-            const steps = (best.legs && best.legs[0] && best.legs[0].steps) ? best.legs[0].steps : [];
-            if (stepsWrap && stepsList && steps.length > 0) {
-              stepsList.innerHTML = steps.slice(0, 12).map(s => {
-                const mod = s.maneuver && s.maneuver.modifier ? ` ${s.maneuver.modifier}` : '';
-                const typ = s.maneuver && s.maneuver.type ? s.maneuver.type.replace(/_/g, ' ') : 'Continue';
-                const road = s.name ? ` onto <b>${s.name}</b>` : '';
-                const d = s.distance >= 1000 ? `${(s.distance / 1000).toFixed(2)} km` : `${Math.round(s.distance)} m`;
-                return `<li><span class="capitalize">${typ}${mod}</span>${road} <span class="text-slate-500">(${d})</span></li>`;
-              }).join('');
-              // Turn-by-turn steps hidden on Outdoor Map for clean view
-            }
+        const response = await fetch(url, { signal: routeController.signal });
+        if (requestId !== state.outdoorRouteRequestId) return;
+        if (!response.ok) throw new Error(`OpenStreetMap routing returned HTTP ${response.status}.`);
+        const data = await response.json();
+        const best = data && data.routes && data.routes[0];
+        const coordinates = best?.geometry?.coordinates;
+        const hasRoute = Array.isArray(coordinates) && coordinates.length > 1 &&
+          coordinates.every(point => Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1])) &&
+          Number.isFinite(best.distance) && Number.isFinite(best.duration);
+        if (hasRoute) {
+          distanceMeters = Math.round(best.distance);
+          etaMinutes = Math.max(0, Math.round(best.duration / 60));
+          const latLngs = coordinates.map(([longitude, latitude]) => [latitude, longitude]);
+          state.activeOutdoorRouteCoords = latLngs;
+          routeLine = L.polyline(latLngs, { color: '#1463ff', weight: 5, opacity: 0.9 }).addTo(state.outdoorRouteLayer);
+          routeTypeLabel = state.osmProfile === 'driving' ? 'OSM Road (Drive)' : 'OSM Path (Walk)';
+          const steps = best.legs?.[0]?.steps || [];
+          if (stepsList && steps.length) {
+            stepsList.innerHTML = steps.slice(0, 12).map(step => {
+              const modifier = step.maneuver?.modifier ? ` ${step.maneuver.modifier}` : '';
+              const type = step.maneuver?.type ? step.maneuver.type.replace(/_/g, ' ') : 'Continue';
+              const road = step.name ? ` onto <b>${step.name}</b>` : '';
+              const distance = step.distance >= 1000 ? `${(step.distance / 1000).toFixed(2)} km` : `${Math.round(step.distance)} m`;
+              return `<li><span class="capitalize">${type}${modifier}</span>${road} <span class="text-slate-500">(${distance})</span></li>`;
+            }).join('');
+            if (stepsWrap) stepsWrap.classList.remove('hidden');
           }
         }
-      } catch (_) {
-        // Clean fallback below if offline or OSRM unavailable
+      } catch (error) {
+        if (requestId !== state.outdoorRouteRequestId) return;
+        console.warn('OSM routing is unavailable for the selected destination.', error);
+      } finally {
+        clearTimeout(routeTimeoutId);
       }
 
+      if (requestId !== state.outdoorRouteRequestId) return;
       if (!routeLine) {
-        routeLine = L.polyline([[lat, lng], [target.lat, target.lng]], {
-          color: '#10b981',
-          weight: 4,
-          dashArray: '8 8',
-        }).addTo(state.userLocationLayer);
+        if (statusEl) statusEl.textContent = `OpenStreetMap did not return a verified route to ${target.name}. The destination remains highlighted; no route was drawn.`;
+        if (summaryCard) {
+          summaryCard.classList.remove('hidden');
+          document.getElementById('out-card-from').textContent = isLiveGps ? 'Current Location' : sourceLabel;
+          document.getElementById('out-card-to').textContent = `${target.name}${target.subtitle ? ` — ${target.subtitle}` : ''}`;
+          document.getElementById('out-card-coords').textContent = 'No verified route is available right now. Try again or use the external navigation link.';
+          document.getElementById('out-card-eta').textContent = 'Unavailable';
+          document.getElementById('out-card-dist').textContent = 'No route';
+          document.getElementById('out-card-gmaps').href = gmapsUrl;
+        }
+        return;
       }
 
-      const distFmt = distMeters >= 1000 ? `${(distMeters / 1000).toFixed(2)} km` : `${distMeters} m`;
-      const etaFmt = etaMins >= 60 ? `${Math.floor(etaMins / 60)} hr ${etaMins % 60} min` : `${etaMins} min`;
-
-      userMarker
-        .bindPopup(`<b>Your Current Location (${sourceLabel})</b><br/>${lat.toFixed(6)}°N, ${lng.toFixed(6)}°E (±${Math.round(accuracyMeters)} m)<br/><b>${routeTypeLabel}</b> to <b>${target.name}</b>:<br/><b>${distFmt}</b> • ~${etaFmt}`)
-        .openPopup();
-
+      const distanceText = distanceMeters >= 1000 ? `${(distanceMeters / 1000).toFixed(2)} km` : `${distanceMeters} m`;
+      const etaText = etaMinutes >= 60 ? `${Math.floor(etaMinutes / 60)} hr ${etaMinutes % 60} min` : `${etaMinutes} min`;
       if (statusEl) {
-        statusEl.innerHTML = `<b>${sourceLabel}:</b> ${lat.toFixed(5)}°N, ${lng.toFixed(5)}°E • <b>${distFmt}</b> (~${etaFmt}, ${routeTypeLabel}) to <b>${target.name}</b>`;
+        statusEl.textContent = `${isLiveGps ? 'You are here' : sourceLabel}: ${formatLatLng(lat, lng)} • ${distanceText} (~${etaText}, ${routeTypeLabel}) to ${target.name}`;
       }
-
-      try {
-              const summaryCard = document.getElementById('outdoor-route-summary-card');
       if (summaryCard) {
         summaryCard.classList.remove('hidden');
-        const distFmt = distMeters >= 1000 ? `${(distMeters / 1000).toFixed(2)} km` : `${Math.round(distMeters)} m`;
-        const etaFmt = etaMins >= 60 ? `${Math.floor(etaMins / 60)} hr ${etaMins % 60} min` : `${etaMins} min`;
-        const fromEl = document.getElementById('out-card-from');
-        const toEl = document.getElementById('out-card-to');
-        const coordEl = document.getElementById('out-card-coords');
-        const etaEl = document.getElementById('out-card-eta');
-        const distEl = document.getElementById('out-card-dist');
-        const navLink = document.getElementById('out-card-gmaps');
-        if (fromEl) fromEl.textContent = sourceLabel;
-        if (toEl) toEl.textContent = state.outdoorCustomTarget
-          ? `${target.name}${state.outdoorCustomTarget.subtitle ? ' — ' + state.outdoorCustomTarget.subtitle : ''}`
-          : `${target.name} • Shri Ram Institute of Technology (SRIT), Madhotal, Jabalpur`;
-        if (coordEl) coordEl.textContent = `From (${lat.toFixed(5)}°N, ${lng.toFixed(5)}°E) → To (${target.lat.toFixed(5)}°N, ${target.lng.toFixed(5)}°E) • ${routeTypeLabel}`;
-        if (etaEl) etaEl.textContent = etaFmt;
-        if (distEl) distEl.textContent = distFmt;
-        if (navLink) navLink.href = `https://www.google.com/maps/dir/?api=1&origin=${lat.toFixed(6)},${lng.toFixed(6)}&destination=${target.lat.toFixed(6)},${target.lng.toFixed(6)}&travelmode=${gmapsMode}`;
-      }
-      state.leafletMap.fitBounds(routeLine.getBounds().pad(0.22));
-      } catch (_) {
-        state.leafletMap.setView([lat, lng], 16);
+        document.getElementById('out-card-from').textContent = isLiveGps ? 'Current Location' : sourceLabel;
+        document.getElementById('out-card-to').textContent = `${target.name}${target.subtitle ? ` — ${target.subtitle}` : ''}`;
+        document.getElementById('out-card-coords').textContent = `From (${formatLatLng(lat, lng)}) → To (${formatLatLng(target.lat, target.lng)}) • ${routeTypeLabel}`;
+        document.getElementById('out-card-eta').textContent = etaText;
+        document.getElementById('out-card-dist').textContent = distanceText;
+        document.getElementById('out-card-gmaps').href = gmapsUrl;
       }
     }
 
@@ -2582,6 +3567,7 @@
         }).addTo(map);
         state.markerLayer = L.layerGroup().addTo(map);
         state.userLocationLayer = L.layerGroup().addTo(map);
+        state.outdoorRouteLayer = L.layerGroup().addTo(map);
         state.outdoorSearchLayer = L.layerGroup().addTo(map);
         map.on('click', (ev) => {
           setOutdoorUserLocation(ev.latlng.lat, ev.latlng.lng, 8, 'Manual Map Pin');
@@ -2610,7 +3596,7 @@
         [[CAMPUS_META.verifiedMainGate.lat, CAMPUS_META.verifiedMainGate.lng], [CAMPUS_META.verifiedEntrance.lat, CAMPUS_META.verifiedEntrance.lng]],
         { color: '#1463ff', weight: 4, dashArray: '10 8' }
       ).bindTooltip('Main Gate → B01 (~230 m GPS)', { sticky: true }).addTo(state.markerLayer);
-      if (surveyLatLngs.length >= 2) {
+      if (surveyLatLngs.length >= 2 && !state.userLatLng) {
         state.leafletMap.invalidateSize(true);
         state.leafletMap.fitBounds(L.latLngBounds(surveyLatLngs).pad(0.25));
         setTimeout(() => {
@@ -2634,6 +3620,104 @@
       if (state.includeDemo && pts.length >= 2) {
         L.polyline(pts.slice(0, 2), { color: '#38bdf8', weight: 4, dashArray: '8 8' }).addTo(state.markerLayer);
       }
+    }
+
+    function stopOutdoorLocationTracking() {
+      const button = document.getElementById('btn-outdoor-current-loc');
+      if (state.geoWatchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(state.geoWatchId);
+      }
+      state.geoWatchId = null;
+      if (state.locationRequestResolve) {
+        const resolveRequest = state.locationRequestResolve;
+        state.locationRequestResolve = null;
+        resolveRequest(null);
+      }
+      if (button) {
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
+        button.querySelector('span').textContent = 'My Location';
+      }
+    }
+
+    function recenterOutdoorLocation() {
+      if (!state.userLatLng || !state.leafletMap) {
+        showToast('Get your current location first.', 'info');
+        return;
+      }
+      state.leafletMap.setView([state.userLatLng.lat, state.userLatLng.lng], 17, { animate: true });
+      if (state.userLocationMarker && state.userLatLng.sourceLabel === 'Current Location') {
+        state.userLocationMarker.openPopup();
+      }
+    }
+
+    function requestOutdoorCurrentLocation() {
+      const button = document.getElementById('btn-outdoor-current-loc');
+      const label = button.querySelector('span');
+
+      if (!navigator.geolocation) {
+        showToast('Your browser does not support current location.', 'error');
+        return Promise.resolve(null);
+      }
+      if (state.geoWatchId !== null) {
+        recenterOutdoorLocation();
+        return Promise.resolve(state.userLatLng);
+      }
+
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+      label.textContent = 'Locating…';
+      showToast('Requesting live location. Allow location access when prompted.', 'info');
+      return new Promise(resolve => {
+        state.locationRequestResolve = resolve;
+        try {
+          state.geoWatchId = navigator.geolocation.watchPosition(
+            (position) => {
+              if (!state.leafletMap) initOrRefreshOutdoorMap();
+              if (!state.leafletMap || !state.userLocationLayer) {
+                stopOutdoorLocationTracking();
+                showToast('The outdoor map is not ready yet. Please try again.', 'error');
+                return;
+              }
+              const firstGpsFix = !state.userLatLng || state.userLatLng.sourceLabel !== 'Current Location';
+              setOutdoorUserLocation(
+                position.coords.latitude,
+                position.coords.longitude,
+                position.coords.accuracy,
+                'Current Location',
+                { center: firstGpsFix, forceRoute: firstGpsFix }
+              )
+                .catch((error) => {
+                  console.error('Unable to display the current location on the outdoor map.', error);
+                  showToast('Unable to display your current location. Please try again.', 'error');
+                });
+              button.disabled = false;
+              button.removeAttribute('aria-busy');
+              label.textContent = 'My Location';
+              if (firstGpsFix) showToast('Live location found. The blue marker will update as you move.', 'success');
+              if (state.locationRequestResolve) {
+                const resolveRequest = state.locationRequestResolve;
+                state.locationRequestResolve = null;
+                resolveRequest(state.userLatLng);
+              }
+            },
+            (error) => {
+              stopOutdoorLocationTracking();
+              const message = error.code === error.PERMISSION_DENIED
+                ? 'Location permission was denied. Allow location access in your browser and retry.'
+                : error.code === error.POSITION_UNAVAILABLE
+                  ? 'Your current location is unavailable. Try again in a moment.'
+                  : 'The live location request timed out. Please try again.';
+              showToast(message, 'error');
+            },
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 3000 }
+          );
+        } catch (error) {
+          stopOutdoorLocationTracking();
+          console.error('Unable to start live location tracking.', error);
+          showToast('Unable to start live location tracking. Check browser permissions and retry.', 'error');
+        }
+      });
     }
 
     function persistCustomRooms() {
@@ -2755,6 +3839,7 @@
     }
 
     function switchMode(mode) {
+      const previousMode = state.mode;
       state.mode = mode;
       const isHome = mode === 'home';
       document.getElementById('view-home').classList.toggle('hidden', !isHome);
@@ -2763,9 +3848,15 @@
       const isFullOnly = mode === 'admin';
       mapSec.classList.toggle('lg:col-span-12', isFullOnly || mode === 'outdoor');
       mapSec.classList.toggle('lg:col-span-8', mode === 'indoor');
+      const indoorPanel = document.getElementById('indoor-navigation-panel');
+      indoorPanel.classList.toggle('hidden', mode !== 'indoor');
+      if (mode === 'indoor' && previousMode !== 'indoor') {
+        indoorPanel.open = window.innerWidth >= 768;
+      }
       document.getElementById('nav-details-section').classList.toggle('hidden', mode !== 'indoor');
       document.getElementById('nav-controls-left').classList.toggle('hidden', mode !== 'indoor');
       document.getElementById('nav-controls-right').classList.toggle('hidden', mode !== 'indoor');
+      if (mode === 'indoor' && previousMode !== 'indoor') switchIndoorSection('search');
 
       document.getElementById('view-indoor').classList.toggle('hidden', mode !== 'indoor');
       document.getElementById('view-outdoor').classList.toggle('hidden', mode !== 'outdoor');
@@ -2794,6 +3885,44 @@
         btn.className = `py-1.5 rounded-lg transition ${t === tab ? 'bg-white text-[#1463FF] shadow-sm' : 'text-slate-500 hover:text-slate-900'}`;
       });
       if (tab === 'search') renderSearchResults();
+    }
+
+    function switchIndoorSection(section) {
+      if (state.mode !== 'indoor') switchMode('indoor');
+
+      const showControls = ['search', 'route', 'position'].includes(section);
+      document.getElementById('indoor-sidebar-panels').dataset.activeSection = section;
+      document.getElementById('nav-controls-left').classList.toggle('hidden', !showControls);
+      document.getElementById('nav-details-section').classList.toggle('hidden', section !== 'destination');
+      document.getElementById('nav-controls-right').classList.toggle('hidden', !['route', 'position'].includes(section));
+      document.getElementById('panel-dashboard').classList.toggle('hidden', section !== 'dashboard');
+      document.getElementById('indoor-turn-banner').classList.toggle('hidden', section !== 'route');
+      document.getElementById('indoor-map-legend').classList.toggle('hidden', section !== 'route');
+      document.getElementById('indoor-route-summary').classList.toggle('hidden', section !== 'route');
+
+      document.querySelectorAll('#indoor-sidebar-nav [data-indoor-section]').forEach(button => {
+        const active = button.dataset.indoorSection === section;
+        button.classList.toggle('is-active', active);
+        if (active) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+      });
+
+      if (section === 'search') switchLeftTab('search');
+      if (section === 'route') switchLeftTab('navigate');
+      if (section === 'position') switchLeftTab('position');
+      if (section === 'dashboard') updateIndoorDashboard();
+
+      const routeDetails = document.getElementById('route-details-disclosure');
+      const checkpointDetails = document.getElementById('checkpoint-details-disclosure');
+      routeDetails.classList.toggle('hidden', section !== 'route');
+      checkpointDetails.classList.toggle('hidden', section !== 'position');
+      if (section === 'route') {
+        routeDetails.open = true;
+        checkpointDetails.open = false;
+      } else if (section === 'position') {
+        checkpointDetails.open = true;
+        routeDetails.open = false;
+      }
     }
 
     function updateStepFreeUI() {}
@@ -2840,6 +3969,10 @@
       document.documentElement.lang = hi ? 'hi' : 'en';
       document.getElementById('lang-en-pill').className = hi ? 'text-slate-400' : 'text-[#1463FF]';
       document.getElementById('lang-hi-pill').className = hi ? 'text-[#1463FF]' : 'text-slate-400';
+      document.getElementById('indoor-panel-title').textContent = hi ? 'खोजें और नेविगेट करें' : 'Search and navigate';
+      document.getElementById('indoor-panel-hint').textContent = hi ? 'कमरे · रूट · QR/BLE' : 'Rooms · Route · QR/BLE';
+      document.getElementById('route-details-title').textContent = hi ? 'रूट विवरण' : 'Route Details';
+      document.getElementById('checkpoint-details-title').textContent = hi ? 'QR/BLE चेकपॉइंट' : 'QR/BLE Checkpoint';
 
       // Header
       document.getElementById('header-subtitle').textContent = hi
@@ -2861,6 +3994,11 @@
       setBtnSpan('mob-mode-indoor', hi ? 'इनडोर' : 'Indoor');
       setBtnSpan('mob-mode-outdoor', hi ? 'आउटडोर' : 'Outdoor');
       setBtnSpan('mob-mode-admin', hi ? 'एडमिन' : 'Admin');
+      setBtnSpan('indoor-nav-search', hi ? 'खोजें' : 'Search');
+      setBtnSpan('indoor-nav-destination', hi ? 'गंतव्य विवरण' : 'Destination Details');
+      setBtnSpan('indoor-nav-route', hi ? 'रूट विवरण' : 'Route Details');
+      setBtnSpan('indoor-nav-position', 'QR / BLE');
+      setBtnSpan('indoor-nav-dashboard', hi ? 'डैशबोर्ड' : 'Dashboard');
 
       // Home Dashboard
       document.getElementById('home-welcome-title').textContent = hi ? 'स्मार्ट कैंपस में आपका स्वागत है' : 'Welcome to Smart Campus';
@@ -2921,6 +4059,13 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       if (typeof lucide !== 'undefined') lucide.createIcons();
+      let isWideIndoorLayout = window.innerWidth >= 768;
+      window.addEventListener('resize', () => {
+        const isWide = window.innerWidth >= 768;
+        if (isWide === isWideIndoorLayout) return;
+        isWideIndoorLayout = isWide;
+        if (state.mode === 'indoor') document.getElementById('indoor-navigation-panel').open = isWide;
+      });
 
       // US004: Clear Map Functionality (Indoor Map)
       document.getElementById('btn-clear-indoor-map').addEventListener('click', () => {
@@ -2953,10 +4098,20 @@
       document.getElementById('btn-clear-outdoor-map').addEventListener('click', () => {
         const outIn = document.getElementById('outdoor-search-input');
         if (outIn) outIn.value = '';
+        const fromIn = document.getElementById('outdoor-from-search-input');
+        if (fromIn) fromIn.value = '';
+        stopOutdoorLocationTracking();
         state.outdoorCustomTarget = null;
         state.userLatLng = null;
+        state.userLocationMarker = null;
+        state.userAccuracyCircle = null;
+        state.lastOutdoorRouteOrigin = null;
+        state.outdoorRouteRequestId += 1;
+        document.getElementById('btn-outdoor-recenter').classList.add('hidden');
         const outRes = document.getElementById('outdoor-search-results');
         if (outRes) outRes.classList.add('hidden');
+        const fromRes = document.getElementById('outdoor-from-search-results');
+        if (fromRes) fromRes.classList.add('hidden');
         const outClr = document.getElementById('btn-outdoor-clear');
         if (outClr) outClr.classList.add('hidden');
         const stepsWrap = document.getElementById('outdoor-osm-steps-wrap');
@@ -2967,6 +4122,7 @@
         if (sumCard) sumCard.classList.add('hidden');
         if (state.outdoorSearchLayer) state.outdoorSearchLayer.clearLayers();
         if (state.userLocationLayer) state.userLocationLayer.clearLayers();
+        if (state.outdoorRouteLayer) state.outdoorRouteLayer.clearLayers();
         if (state.leafletMap) {
           state.leafletMap.closePopup();
           state.leafletMap.flyTo([CAMPUS_META.verifiedEntrance.lat, CAMPUS_META.verifiedEntrance.lng], 18, { duration: 0.6 });
@@ -3054,10 +4210,15 @@
       document.getElementById('btn-mode-outdoor').addEventListener('click', () => switchMode('outdoor'));
       document.getElementById('btn-mode-admin').addEventListener('click', () => switchMode('admin'));
 
-      document.getElementById('tab-search').addEventListener('click', () => switchLeftTab('search'));
-      document.getElementById('tab-navigate').addEventListener('click', () => switchLeftTab('navigate'));
-      document.getElementById('tab-position').addEventListener('click', () => switchLeftTab('position'));
-      document.getElementById('btn-top-qr-pill').addEventListener('click', () => switchLeftTab('position'));
+      document.querySelectorAll('#indoor-sidebar-nav [data-indoor-section]').forEach(button => {
+        button.addEventListener('click', () => switchIndoorSection(button.dataset.indoorSection));
+      });
+      document.getElementById('dashboard-open-search').addEventListener('click', () => switchIndoorSection('search'));
+      document.getElementById('dashboard-open-route').addEventListener('click', () => switchIndoorSection('route'));
+      document.getElementById('tab-search').addEventListener('click', () => switchIndoorSection('search'));
+      document.getElementById('tab-navigate').addEventListener('click', () => switchIndoorSection('route'));
+      document.getElementById('tab-position').addEventListener('click', () => switchIndoorSection('position'));
+      document.getElementById('btn-top-qr-pill').addEventListener('click', () => switchIndoorSection('position'));
 
       // Full Bilingual EN / हिन्दी toggle with persistence
       try {
@@ -3106,6 +4267,9 @@
       document.getElementById('btn-swap-endpoints').addEventListener('click', swapFn);
       document.getElementById('btn-end-route').addEventListener('click', swapFn);
       document.getElementById('btn-all-steps').addEventListener('click', () => {
+        document.getElementById('indoor-navigation-panel').open = true;
+        switchIndoorSection('route');
+        document.getElementById('route-details-disclosure').open = true;
         document.getElementById('steps-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
         showToast('Viewing all turn-by-turn steps');
       });
@@ -3118,7 +4282,10 @@
         document.getElementById('label-speed').textContent = `${state.speed.toFixed(1)} m/s`;
         calculateAndRenderRoute(false);
       });
-      document.getElementById('btn-calc-route').addEventListener('click', () => calculateAndRenderRoute(true));
+      document.getElementById('btn-calc-route').addEventListener('click', () => {
+        calculateAndRenderRoute(true);
+        document.getElementById('route-details-disclosure').open = true;
+      });
       document.getElementById('btn-clear-history').addEventListener('click', () => {
         state.history = [];
         try { localStorage.removeItem('srit_nav_history'); } catch (_) {}
@@ -3202,11 +4369,13 @@
         const loc = LOCATIONS.find(l => l.id === state.selectedLocId);
         if (!loc) return;
         state.startNodeId = loc.nodeId; populateSelects(); calculateAndRenderRoute(true);
+        updateIndoorDashboard();
       });
       document.getElementById('btn-set-dest').addEventListener('click', () => {
         const loc = LOCATIONS.find(l => l.id === state.selectedLocId);
         if (!loc) return;
         state.destNodeId = loc.nodeId; populateSelects(); calculateAndRenderRoute(true);
+        updateIndoorDashboard();
       });
 
       document.getElementById('btn-qr-submit').addEventListener('click', () => applyQrCheckpoint(document.getElementById('input-qr-code').value));
@@ -3245,6 +4414,8 @@
       const outInput = document.getElementById('outdoor-search-input');
       const outResults = document.getElementById('outdoor-search-results');
       const outClearBtn = document.getElementById('btn-outdoor-clear');
+      const outFromInput = document.getElementById('outdoor-from-search-input');
+      const outFromResults = document.getElementById('outdoor-from-search-results');
 
       async function reverseGeocodeOSM(lat, lng) {
         try {
@@ -3258,7 +4429,7 @@
             }
           }
         } catch (_) {}
-        return `${lat.toFixed(5)}°N, ${lng.toFixed(5)}°E`;
+        return formatLatLng(lat, lng);
       }
 
 
@@ -3269,16 +4440,20 @@
 
       function selectOutdoorPlace(place, field = activeOutdoorField) {
         if (!state.leafletMap) initOrRefreshOutdoorMap();
-        outResults.classList.add('hidden');
-        outClearBtn.classList.remove('hidden');
+        const results = field === 'from' ? outFromResults : outResults;
+        results.classList.add('hidden');
 
         if (field === 'from') {
-          setOutdoorUserLocation(place.lat, place.lng, 10, place.name);
+          outFromInput.value = place.name;
+          stopOutdoorLocationTracking();
+          setOutdoorUserLocation(place.lat, place.lng, 10, place.name, { center: true, forceRoute: Boolean(state.outdoorCustomTarget) });
           state.leafletMap.flyTo([place.lat, place.lng], place.isCampus ? 18 : 16, { duration: 0.7 });
           return;
         }
 
+        outClearBtn.classList.remove('hidden');
         state.outdoorCustomTarget = { name: place.name, lat: place.lat, lng: place.lng, subtitle: place.subtitle || '' };
+        state.lastOutdoorRouteOrigin = null;
         outInput.value = place.name;
 
         if (state.outdoorSearchLayer) {
@@ -3292,35 +4467,86 @@
           const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${place.lat.toFixed(6)},${place.lng.toFixed(6)}&travelmode=${state.osmProfile === 'driving' ? 'driving' : 'walking'}`;
           L.marker([place.lat, place.lng], { icon: destPinIcon })
             .addTo(state.outdoorSearchLayer)
-            .bindPopup(`<div style="font-size:12px;"><b>${place.name}</b>${place.subtitle ? `<br><span style="color:#475569;">${place.subtitle}</span>` : ''}<br><span style="color:#64748b;">${place.lat.toFixed(6)}°N, ${place.lng.toFixed(6)}°E</span><br><a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" style="color:#1463ff;font-weight:700;text-decoration:underline;">Open in Google Maps ↗</a></div>`)
+            .bindPopup(`<div style="font-size:12px;"><b>${place.name}</b>${place.subtitle ? `<br><span style="color:#475569;">${place.subtitle}</span>` : ''}<br><span style="color:#64748b;">${formatLatLng(place.lat, place.lng, 6)}</span><br><a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" style="color:#1463ff;font-weight:700;text-decoration:underline;">Open in Google Maps ↗</a></div>`)
             .openPopup();
         }
 
-        const origin = state.userLatLng
-          ? { lat: state.userLatLng.lat, lng: state.userLatLng.lng, acc: state.userLatLng.accuracyMeters || 12, label: state.userLatLng.sourceLabel || 'Current Location' }
-          : { lat: CAMPUS_META.verifiedMainGate.lat, lng: CAMPUS_META.verifiedMainGate.lng, acc: 10, label: 'SRIT Main Gate' };
-        setOutdoorUserLocation(origin.lat, origin.lng, origin.acc, origin.label);
+        if (state.userLatLng) {
+          setOutdoorUserLocation(
+            state.userLatLng.lat,
+            state.userLatLng.lng,
+            state.userLatLng.accuracyMeters,
+            state.userLatLng.sourceLabel,
+            { forceRoute: true }
+          ).catch(error => {
+            console.error('Unable to calculate a route to the selected destination.', error);
+            showToast('Unable to calculate the route. Please try again.', 'error');
+          });
+        } else {
+          state.outdoorRouteRequestId += 1;
+          if (state.outdoorRouteLayer) state.outdoorRouteLayer.clearLayers();
+          document.getElementById('outdoor-route-summary-card').classList.add('hidden');
+          const status = document.getElementById('outdoor-gps-status');
+          status.classList.remove('hidden');
+          status.textContent = `Destination selected: ${place.name}. Choose a starting location in From or use My Location to get directions.`;
+          showToast('Destination selected. Choose a starting location in From or use My Location to get directions.', 'info');
+        }
         state.leafletMap.flyTo([place.lat, place.lng], place.isCampus ? 18 : 16, { duration: 0.7 });
       }
 
-      function renderOutdoorSuggestions(items, loadingRemote = false, field = activeOutdoorField) {
-        if (!items.length && !loadingRemote) {
-          outResults.innerHTML = '<div class="px-3.5 py-3 text-xs text-slate-500">No matching OpenStreetMap place found. Try a nearby landmark, road, or city name.</div>';
-          outResults.classList.remove('hidden');
+      function selectOutdoorCurrentLocation(field = activeOutdoorField) {
+        if (!state.leafletMap) initOrRefreshOutdoorMap();
+        state.osmProfile = 'foot';
+        document.getElementById('select-osm-profile').value = 'foot';
+        state.lastOutdoorRouteOrigin = null;
+        (field === 'from' ? outFromResults : outResults).classList.add('hidden');
+        outFromInput.value = 'Current Location';
+
+        if (state.geoWatchId !== null) {
+          if (state.userLatLng?.sourceLabel === 'Current Location') {
+            setOutdoorUserLocation(
+              state.userLatLng.lat,
+              state.userLatLng.lng,
+              state.userLatLng.accuracyMeters,
+              'Current Location',
+              { center: true, forceRoute: true }
+            ).catch(error => {
+              console.error('Unable to calculate a walking route from the current location.', error);
+              showToast('Unable to calculate the walking route. Please try again.', 'error');
+            });
+          }
           return;
         }
-        const rows = items.map((it, idx) => `
-          <button type="button" data-out-idx="${idx}" class="w-full text-left px-3.5 py-2.5 hover:bg-blue-50/80 transition flex items-start gap-2.5">
-            <span class="mt-0.5 px-1.5 py-0.5 rounded-md text-[9px] font-extrabold shrink-0 ${it.isCampus ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-[#1463FF]'}">${it.isCampus ? 'SRIT' : 'OSM'}</span>
-            <span class="min-w-0 flex-1">
-              <span class="block text-xs font-bold text-slate-900 truncate">${it.name}</span>
-              <span class="block text-[10px] text-slate-500 truncate">${it.subtitle}</span>
-            </span>
-          </button>`).join('');
-        const loadingRow = loadingRemote ? '<div class="px-3.5 py-2 text-[11px] text-slate-400 italic">Searching real OpenStreetMap data...</div>' : '';
-        outResults.innerHTML = rows + loadingRow;
-        outResults.classList.remove('hidden');
-        outResults.querySelectorAll('[data-out-idx]').forEach(btn => {
+
+        requestOutdoorCurrentLocation();
+      }
+
+      function renderOutdoorSuggestions(items, loadingRemote = false, field = activeOutdoorField) {
+        const results = field === 'from' ? outFromResults : outResults;
+        const currentLocationOption = `
+          <button type="button" data-use-current-location class="w-full text-left px-3.5 py-2.5 hover:bg-blue-50/80 transition flex items-center gap-2.5 border-b border-slate-100">
+            <i data-lucide="locate-fixed" class="w-4 h-4 shrink-0 text-[#1463FF]"></i>
+            <span class="text-xs font-bold text-slate-900">Use My Current Location</span>
+          </button>`;
+        if (!items.length && !loadingRemote) {
+          results.innerHTML = currentLocationOption + '<div class="px-3.5 py-3 text-xs text-slate-500">No matching OpenStreetMap place found. Try a nearby landmark, road, or city name.</div>';
+          results.classList.remove('hidden');
+        } else {
+          const rows = items.map((it, idx) => `
+            <button type="button" data-out-idx="${idx}" class="w-full text-left px-3.5 py-2.5 hover:bg-blue-50/80 transition flex items-start gap-2.5">
+              <span class="mt-0.5 px-1.5 py-0.5 rounded-md text-[9px] font-extrabold shrink-0 ${it.isCampus ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-[#1463FF]'}">${it.isCampus ? 'SRIT' : 'OSM'}</span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-xs font-bold text-slate-900 truncate">${it.name}</span>
+                <span class="block text-[10px] text-slate-500 truncate">${it.subtitle}</span>
+              </span>
+            </button>`).join('');
+          const loadingRow = loadingRemote ? '<div class="px-3.5 py-2 text-[11px] text-slate-400 italic">Searching real OpenStreetMap data...</div>' : '';
+            results.innerHTML = currentLocationOption + rows + loadingRow;
+            results.classList.remove('hidden');
+        }
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+        results.querySelector('[data-use-current-location]').addEventListener('click', () => selectOutdoorCurrentLocation(field));
+        results.querySelectorAll('[data-out-idx]').forEach(btn => {
           btn.addEventListener('click', () => {
             const chosen = items[Number(btn.dataset.outIdx)];
             if (chosen) selectOutdoorPlace(chosen, field);
@@ -3341,7 +4567,7 @@
                 const [lon, lat] = f.geometry.coordinates;
                 const name = pr.name || pr.street || pr.city || q;
                 const sub = [pr.street, pr.locality || pr.district, pr.city, pr.state, pr.country].filter(Boolean).join(', ');
-                return { name, subtitle: sub || `${lat.toFixed(5)}°N, ${lon.toFixed(5)}°E`, lat, lng: lon, isCampus: false };
+                return { name, subtitle: sub || formatLatLng(lat, lon), lat, lng: lon, isCampus: false };
               });
             }
           }
@@ -3395,7 +4621,6 @@
         }
       }
 
-      outInput.addEventListener('focus', () => { activeOutdoorField = 'to'; runOutdoorPlaceSearch(outInput.value, false, 'to'); });
       outInput.addEventListener('input', (e) => {
         activeOutdoorField = 'to';
         const val = e.target.value;
@@ -3414,24 +4639,117 @@
         clearTimeout(outdoorSearchTimer);
         runOutdoorPlaceSearch(outInput.value, true, 'to');
       });
+      outFromInput.addEventListener('focus', () => {
+        activeOutdoorField = 'from';
+        outResults.classList.add('hidden');
+        runOutdoorPlaceSearch(outFromInput.value, false, 'from');
+      });
+      outFromInput.addEventListener('input', (e) => {
+        activeOutdoorField = 'from';
+        clearTimeout(outdoorSearchTimer);
+        outdoorSearchTimer = setTimeout(() => runOutdoorPlaceSearch(e.target.value, false, 'from'), 300);
+      });
+      outFromInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          clearTimeout(outdoorSearchTimer);
+          runOutdoorPlaceSearch(outFromInput.value, true, 'from');
+        }
+      });
+      outInput.addEventListener('focus', () => {
+        activeOutdoorField = 'to';
+        outFromResults.classList.add('hidden');
+        runOutdoorPlaceSearch(outInput.value, false, 'to');
+      });
+      document.getElementById('btn-outdoor-swap').addEventListener('click', () => {
+        const start = state.userLatLng;
+        const destination = state.outdoorCustomTarget;
+        if (!start || !destination) {
+          showToast('Choose both a starting location and destination before swapping.', 'info');
+          return;
+        }
+
+        const startName = start.sourceLabel || 'Selected Start';
+        const destinationName = destination.name;
+        stopOutdoorLocationTracking();
+        state.outdoorCustomTarget = null;
+        state.lastOutdoorRouteOrigin = null;
+        state.outdoorRouteRequestId += 1;
+        if (state.outdoorRouteLayer) state.outdoorRouteLayer.clearLayers();
+        if (state.outdoorSearchLayer) state.outdoorSearchLayer.clearLayers();
+        outFromInput.value = destinationName;
+        outInput.value = startName;
+        setOutdoorUserLocation(
+          destination.lat,
+          destination.lng,
+          destination.accuracyMeters || 10,
+          `Selected Start: ${destinationName}`
+        );
+        selectOutdoorPlace({
+          name: startName,
+          lat: start.lat,
+          lng: start.lng,
+          subtitle: '',
+          isCampus: false,
+        }, 'to');
+      });
+      document.getElementById('btn-outdoor-find-route').addEventListener('click', () => {
+        if (!state.userLatLng) {
+          showToast('Choose a starting location before finding a route.', 'info');
+          return;
+        }
+        if (!state.outdoorCustomTarget) {
+          showToast('Search for and select a destination before finding a route.', 'info');
+          return;
+        }
+
+        setOutdoorUserLocation(
+          state.userLatLng.lat,
+          state.userLatLng.lng,
+          state.userLatLng.accuracyMeters,
+          state.userLatLng.sourceLabel,
+          { forceRoute: true }
+        ).catch(error => {
+          console.error('Unable to calculate the outdoor route.', error);
+          showToast('Unable to calculate the route. Please try again.', 'error');
+        });
+      });
       outClearBtn.addEventListener('click', () => {
         outInput.value = '';
         state.outdoorCustomTarget = null;
+        state.lastOutdoorRouteOrigin = null;
+        state.outdoorRouteRequestId += 1;
         outResults.classList.add('hidden');
         outClearBtn.classList.add('hidden');
         const stepsWrap = document.getElementById('outdoor-osm-steps-wrap');
         if (stepsWrap) stepsWrap.classList.add('hidden');
-        const stEl = document.getElementById('outdoor-gps-status'); if (stEl) { stEl.textContent = ''; stEl.classList.add('hidden'); }
+        const summaryCard = document.getElementById('outdoor-route-summary-card');
+        if (summaryCard) summaryCard.classList.add('hidden');
+        const stEl = document.getElementById('outdoor-gps-status');
         if (state.outdoorSearchLayer) state.outdoorSearchLayer.clearLayers();
-        if (state.userLocationLayer) state.userLocationLayer.clearLayers();
-        state.userLatLng = null;
+        if (state.outdoorRouteLayer) state.outdoorRouteLayer.clearLayers();
+        if (stEl) {
+          if (state.userLatLng) {
+            stEl.textContent = `${state.userLatLng.sourceLabel}: ${formatLatLng(state.userLatLng.lat, state.userLatLng.lng)}. Search for a destination to get directions.`;
+            stEl.classList.remove('hidden');
+          } else {
+            stEl.textContent = '';
+            stEl.classList.add('hidden');
+          }
+        }
         if (state.leafletMap) {
-          state.leafletMap.flyTo([CAMPUS_META.verifiedEntrance.lat, CAMPUS_META.verifiedEntrance.lng], 18, { duration: 0.6 });
+          const center = state.userLatLng
+            ? [state.userLatLng.lat, state.userLatLng.lng]
+            : [CAMPUS_META.verifiedEntrance.lat, CAMPUS_META.verifiedEntrance.lng];
+          state.leafletMap.flyTo(center, 18, { duration: 0.6 });
         }
       });
       document.addEventListener('click', (e) => {
         if (!e.target.closest('#outdoor-search-input, #outdoor-search-results, #btn-outdoor-search')) {
           outResults.classList.add('hidden');
+        }
+        if (!e.target.closest('#outdoor-from-search-input, #outdoor-from-search-results')) {
+          outFromResults.classList.add('hidden');
         }
       });
 
@@ -3439,7 +4757,16 @@
       document.getElementById('select-osm-profile').addEventListener('change', (e) => {
         state.osmProfile = e.target.value;
         if (state.userLatLng) {
-          setOutdoorUserLocation(state.userLatLng.lat, state.userLatLng.lng, state.userLatLng.accuracyMeters, state.userLatLng.sourceLabel);
+          setOutdoorUserLocation(
+            state.userLatLng.lat,
+            state.userLatLng.lng,
+            state.userLatLng.accuracyMeters,
+            state.userLatLng.sourceLabel,
+            { forceRoute: true }
+          ).catch(error => {
+            console.error('Unable to update the selected route profile.', error);
+            showToast('Unable to update the route. Please try again.', 'error');
+          });
         }
       });
 
@@ -3448,8 +4775,23 @@
 
       document.getElementById('btn-outdoor-gate-pos').addEventListener('click', () => {
         if (!state.leafletMap) initOrRefreshOutdoorMap();
-        setOutdoorUserLocation(CAMPUS_META.verifiedMainGate.lat, CAMPUS_META.verifiedMainGate.lng, 8, 'SRIT Main Gate');
+        stopOutdoorLocationTracking();
+        setOutdoorUserLocation(CAMPUS_META.verifiedMainGate.lat, CAMPUS_META.verifiedMainGate.lng, 8, 'SRIT Main Gate', { center: true, forceRoute: true });
         showToast('Current outdoor position set to SRIT Main Gate.', 'success');
+      });
+
+      document.getElementById('btn-outdoor-current-loc').addEventListener('click', () => {
+        if (!state.leafletMap) initOrRefreshOutdoorMap();
+        requestOutdoorCurrentLocation();
+      });
+
+      document.getElementById('btn-outdoor-recenter').addEventListener('click', () => {
+        if (!state.leafletMap || !state.userLatLng || state.userLatLng.sourceLabel !== 'Current Location') {
+          showToast('Current location is not available yet. Choose My Location first.', 'info');
+          return;
+        }
+        state.leafletMap.flyTo([state.userLatLng.lat, state.userLatLng.lng], 17, { duration: 0.6 });
+        if (state.userLocationMarker) state.userLocationMarker.openPopup();
       });
 
       document.getElementById('btn-outdoor-center').addEventListener('click', () => {
@@ -3569,6 +4911,347 @@
         state.changelog.unshift(`Published map version ${v}.`);
         renderAdminConsole(); showToast(`Published ${v}`, 'success');
       });
+
+      const chatPanel = document.getElementById('navigator-chat-panel');
+      const chatMessages = document.getElementById('navigator-chat-messages');
+      const chatInput = document.getElementById('navigator-chat-input');
+      const chatSendButton = document.getElementById('navigator-chat-send');
+      const chatHistory = [];
+      let chatPending = false;
+      let chatRequestId = 0;
+      let activeChatController = null;
+      let activeRecognition = null;
+      const browserPrefersHindi = String(navigator.language || '').toLowerCase().startsWith('hi');
+      const isHindiChatLocale = () => state.lang === 'hi' || browserPrefersHindi;
+      chatInput.placeholder = isHindiChatLocale() ? 'कैंपस स्थान या दिशा के बारे में पूछें…' : 'Ask about a campus location...';
+      const chatApiBase = window.SRIT_API_BASE_URL || (
+        ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname)
+          ? `${window.location.protocol === 'https:' ? 'https:' : 'http:'}//${window.location.hostname}:5000`
+          : window.location.origin
+      );
+
+      function scrollChatToBottom() {
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+
+      function makeChatActionButton(label, onClick) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'mt-2 mr-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[10px] font-bold text-[#1463FF] transition';
+        button.textContent = label;
+        button.addEventListener('click', onClick);
+        return button;
+      }
+
+      function speakChatText(text) {
+        if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+          showToast('Spoken responses are not supported by this browser.', 'info');
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = /[\u0900-\u097f]/.test(text) ? 'hi-IN' : 'en-IN';
+        const languagePrefix = utterance.lang.slice(0, 2);
+        const voice = window.speechSynthesis.getVoices().find(option => option.lang.toLowerCase().startsWith(languagePrefix));
+        if (voice) utterance.voice = voice;
+        window.speechSynthesis.speak(utterance);
+      }
+
+      function renderChatMessage(role, text, extras = {}) {
+        const row = document.createElement('div');
+        row.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
+        const bubble = document.createElement('div');
+        bubble.className = `max-w-[88%] rounded-2xl px-3 py-2.5 shadow-sm ${role === 'user' ? 'bg-[#1463FF] text-white rounded-br-md' : 'bg-white border border-slate-200 text-slate-800 rounded-bl-md'}`;
+
+        const paragraph = document.createElement('p');
+        paragraph.className = 'navigator-chat-bubble text-xs leading-relaxed';
+        paragraph.textContent = text;
+        bubble.appendChild(paragraph);
+
+        if (role === 'assistant' && extras.route) {
+          const routeLabel = document.createElement('p');
+          routeLabel.className = 'mt-2 text-[10px] font-bold text-slate-600';
+          routeLabel.textContent = `${Math.round(extras.route.distanceMeters)} m · about ${extras.route.estimatedWalkingMinutes} min${extras.route.isEstimated ? ' · estimated map data' : ''}`;
+          bubble.appendChild(routeLabel);
+          if (Array.isArray(extras.route.instructions) && extras.route.instructions.length) {
+            const list = document.createElement('ol');
+            list.className = 'mt-1.5 pl-4 list-decimal space-y-1 text-[10px] leading-relaxed text-slate-600';
+            extras.route.instructions.slice(0, 6).forEach(instruction => {
+              const item = document.createElement('li');
+              item.textContent = instruction;
+              list.appendChild(item);
+            });
+            bubble.appendChild(list);
+          }
+        }
+
+        if (role === 'assistant' && extras.destination) {
+          bubble.appendChild(makeChatActionButton('Show Route on Map', () => showChatDestination(extras.destination, extras.route)));
+        }
+        if (role === 'assistant' && Array.isArray(extras.choices)) {
+          extras.choices.slice(0, 16).forEach(choice => {
+            bubble.appendChild(makeChatActionButton(`${choice.name} · ${choice.floorName}`, () => showChatDestination(choice)));
+          });
+        }
+        if (role === 'assistant' && extras.action?.type === 'campus-map') {
+          bubble.appendChild(makeChatActionButton('Open Campus Map', () => switchMode('outdoor')));
+        }
+        if (role === 'assistant' && extras.action?.type === 'current-location') {
+          bubble.appendChild(makeChatActionButton('Use My Location', () => {
+            switchMode('outdoor');
+            requestAnimationFrame(() => {
+              if (!state.userLatLng || state.userLatLng.sourceLabel !== 'Current Location') requestOutdoorCurrentLocation();
+              else recenterOutdoorLocation();
+            });
+          }));
+        }
+        if (role === 'assistant' && 'speechSynthesis' in window) {
+          bubble.appendChild(makeChatActionButton('Speak', () => speakChatText(text)));
+        }
+
+        row.appendChild(bubble);
+        chatMessages.appendChild(row);
+        scrollChatToBottom();
+      }
+
+      function setChatPending(isPending) {
+        chatPending = isPending;
+        chatSendButton.disabled = isPending;
+        chatSendButton.classList.toggle('opacity-50', isPending);
+        chatSendButton.classList.toggle('cursor-not-allowed', isPending);
+      }
+
+      async function sendChatMessage(messageText) {
+        const message = String(messageText || '').trim();
+        if (!message || chatPending) return;
+        const requestId = ++chatRequestId;
+        const requestController = new AbortController();
+        activeChatController = requestController;
+        renderChatMessage('user', message);
+        const previousTurns = chatHistory.slice(-8);
+        chatHistory.push({ role: 'user', content: message });
+
+        let location = state.userLatLng?.sourceLabel === 'Current Location'
+          ? {
+              latitude: state.userLatLng.lat,
+              longitude: state.userLatLng.lng,
+              accuracyMeters: state.userLatLng.accuracyMeters,
+            }
+          : null;
+        const requestsLocation = /\b(where am i|my current location|show my location)\b/i.test(message);
+
+        const typing = document.createElement('div');
+        typing.className = 'navigator-chat-typing flex justify-start';
+        typing.innerHTML = '<div class="px-3 py-2 rounded-2xl rounded-bl-md bg-white border border-slate-200 text-xs text-slate-500" role="status">Navigator AI is thinking<span class="navigator-chat-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>';
+        chatMessages.appendChild(typing);
+        scrollChatToBottom();
+        setChatPending(true);
+        try {
+          if (requestsLocation && !location) {
+            switchMode('outdoor');
+            initOrRefreshOutdoorMap();
+            const fix = await requestOutdoorCurrentLocation();
+            if (requestId !== chatRequestId) return;
+            if (fix?.sourceLabel === 'Current Location') {
+              location = {
+                latitude: fix.lat,
+                longitude: fix.lng,
+                accuracyMeters: fix.accuracyMeters,
+              };
+            }
+          }
+          const response = await fetch(`${chatApiBase}/api/chat`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message,
+              history: previousTurns,
+              currentLocation: location,
+              startNodeId: location ? null : state.startNodeId,
+            }),
+            signal: requestController.signal,
+          });
+          if (requestId !== chatRequestId) return;
+          const payload = await response.json();
+          if (requestId !== chatRequestId) return;
+          if (!response.ok || !payload.success) {
+            throw new Error(payload.error || 'The assistant could not answer. Please try again.');
+          }
+          chatHistory.push({ role: 'assistant', content: payload.answer });
+          renderChatMessage('assistant', payload.answer, payload);
+        } catch (error) {
+          if (requestId !== chatRequestId || error.name === 'AbortError') return;
+          console.error('Navigator AI request failed.', error);
+          renderChatMessage('assistant', error.message || 'The assistant is unavailable. Check that the backend is running and try again.');
+        } finally {
+          if (requestId !== chatRequestId) return;
+          activeChatController = null;
+          typing.remove();
+          setChatPending(false);
+          chatInput.value = '';
+          chatInput.focus();
+        }
+      }
+
+      function showChatDestination(destination, route = null) {
+        if (!destination || !destination.nodeId) {
+          showToast('This destination is not linked to an available campus map node.', 'error');
+          return;
+        }
+        const requestedStartNode = route?.startNodeId && NODES.find(node => node.nodeId === route.startNodeId);
+        if (requestedStartNode) {
+          state.startNodeId = requestedStartNode.nodeId;
+          populateSelects();
+        }
+        if (destination.coordinates && Number.isFinite(destination.coordinates.latitude) && Number.isFinite(destination.coordinates.longitude)) {
+          const startLocation = requestedStartNode && LOCATIONS.find(location => location.nodeId === requestedStartNode.nodeId);
+          const surveyedStart = requestedStartNode && CAMPUS_META.verifiedSurveyPoints.find(point => point.nodeId === requestedStartNode.nodeId);
+          if (startLocation && surveyedStart && Number.isFinite(surveyedStart.lat) && Number.isFinite(surveyedStart.lng)) {
+            stopOutdoorLocationTracking();
+            state.outdoorCustomTarget = null;
+            state.lastOutdoorRouteOrigin = null;
+            switchMode('outdoor');
+            initOrRefreshOutdoorMap();
+            setOutdoorUserLocation(surveyedStart.lat, surveyedStart.lng, 12, `Selected Start: ${startLocation.name}`, { center: true })
+              .then(() => selectOutdoorPlace({
+                name: destination.name,
+                subtitle: `${destination.floorName}${destination.verified ? '' : ' · awaiting on-site verification'}`,
+                lat: destination.coordinates.latitude,
+                lng: destination.coordinates.longitude,
+                isCampus: true,
+              }, 'to'))
+              .catch(error => {
+                console.error('Unable to set the verified start location for this route.', error);
+                showToast('Unable to set the selected start location. Please try again.', 'error');
+              });
+            return;
+          }
+          switchMode('outdoor');
+          selectOutdoorPlace({
+            name: destination.name,
+            subtitle: `${destination.floorName}${destination.verified ? '' : ' · awaiting on-site verification'}`,
+            lat: destination.coordinates.latitude,
+            lng: destination.coordinates.longitude,
+            isCampus: true,
+          }, 'to');
+          return;
+        }
+
+        const location = LOCATIONS.find(item => item.id === destination.id || item.nodeId === destination.nodeId);
+        if (!location) {
+          showToast('This destination is not available in the indoor map data.', 'error');
+          return;
+        }
+        state.destNodeId = location.nodeId;
+        state.selectedLocId = location.id;
+        state.buildingId = location.buildingId || 'B01';
+        state.floorId = location.floorId || state.floorId;
+        populateSelects();
+        renderDetailsPanel();
+        switchMode('indoor');
+        calculateAndRenderRoute(true);
+      }
+
+      function setChatPanelOpen(open) {
+        chatPanel.classList.toggle('hidden', !open);
+        document.getElementById('navigator-chat-toggle').setAttribute('aria-expanded', String(open));
+        if (open) {
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+          if (window.innerWidth > 640) chatInput.focus();
+          scrollChatToBottom();
+        }
+      }
+
+      function getChatWelcomeMessage() {
+        return isHindiChatLocale()
+          ? 'नमस्ते! मैं Navigator AI हूँ, आपका स्मार्ट कैंपस सहायक। मैं आपकी कैसे मदद कर सकता हूँ?'
+          : "Hi! I'm Navigator AI. Your smart campus assistant. How can I help you today?";
+      }
+
+      function setChatMaximized(maximized) {
+        const button = document.getElementById('navigator-chat-maximize');
+        chatPanel.classList.toggle('is-maximized', maximized);
+        button.setAttribute('aria-pressed', String(maximized));
+        button.setAttribute('aria-label', maximized ? 'Restore chat size' : 'Maximize chat');
+        button.title = maximized ? 'Restore size' : 'Maximize';
+        button.innerHTML = `<i data-lucide="${maximized ? 'minimize-2' : 'maximize-2'}" class="w-4 h-4"></i>`;
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      }
+
+      function resetChatSession() {
+        chatRequestId += 1;
+        if (activeChatController) activeChatController.abort();
+        activeChatController = null;
+        setChatPending(false);
+        chatHistory.length = 0;
+        chatMessages.replaceChildren();
+        renderChatMessage('assistant', getChatWelcomeMessage());
+      }
+
+      document.getElementById('navigator-chat-toggle').addEventListener('click', () => {
+        setChatPanelOpen(chatPanel.classList.contains('hidden'));
+      });
+      document.getElementById('navigator-chat-close').addEventListener('click', () => {
+        setChatMaximized(false);
+        setChatPanelOpen(false);
+      });
+      document.getElementById('navigator-chat-minimize').addEventListener('click', () => setChatPanelOpen(false));
+      document.getElementById('navigator-chat-clear').addEventListener('click', () => {
+        resetChatSession();
+        setChatPanelOpen(true);
+      });
+      document.getElementById('navigator-chat-maximize').addEventListener('click', () => {
+        setChatMaximized(!chatPanel.classList.contains('is-maximized'));
+      });
+      document.getElementById('navigator-chat-form').addEventListener('submit', event => {
+        event.preventDefault();
+        sendChatMessage(chatInput.value);
+      });
+      chatInput.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.shiftKey) {
+          event.preventDefault();
+          document.getElementById('navigator-chat-form').requestSubmit();
+        }
+      });
+      document.querySelectorAll('[data-chat-suggestion]').forEach(button => {
+        button.addEventListener('click', () => sendChatMessage(button.dataset.chatSuggestion));
+      });
+      document.getElementById('navigator-chat-mic').addEventListener('click', () => {
+        const SpeechRecognitionApi = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognitionApi) {
+          showToast('Voice input is not supported by this browser. You can type your question instead.', 'info');
+          return;
+        }
+        if (activeRecognition) {
+          activeRecognition.stop();
+          return;
+        }
+        activeRecognition = new SpeechRecognitionApi();
+        activeRecognition.lang = isHindiChatLocale()
+          ? 'hi-IN'
+          : 'en-IN';
+        activeRecognition.interimResults = false;
+        activeRecognition.maxAlternatives = 1;
+        activeRecognition.onresult = event => {
+          const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+          if (transcript) sendChatMessage(transcript);
+        };
+        activeRecognition.onerror = event => {
+          console.error('Navigator AI voice input failed:', event.error);
+          showToast(event.error === 'not-allowed' ? 'Microphone permission was denied.' : 'Voice input failed. Please try typing your question.', 'error');
+        };
+        activeRecognition.onend = () => { activeRecognition = null; };
+        try {
+          activeRecognition.start();
+          showToast('Listening… speak your campus question.', 'info');
+        } catch (error) {
+          activeRecognition = null;
+          console.error('Unable to start voice input.', error);
+          showToast('Unable to start voice input. Please try again.', 'error');
+        }
+      });
+
+      resetChatSession();
 
       // Init
       populateSelects();
